@@ -16,6 +16,7 @@ import { AssetPreviewModal } from './components/AssetPreviewModal';
 import { CategoryManagerModal } from './components/CategoryManagerModal';
 import { TrashView } from './components/TrashView';
 import { VaultView } from './components/VaultView';
+import { IntegrationsView } from './components/IntegrationsView';
 import { ArtboardWorkspace } from './components/ArtboardWorkspace';
 
 export function App() {
@@ -228,6 +229,8 @@ export function App() {
         )}
 
         {section === 'vault' && <VaultView />}
+
+        {section === 'integrations' && <IntegrationsView />}
 
         {section === 'trash' && (
           <TrashView trashedAssets={trashedAssets} onRefresh={() => reloadAll().catch(() => {})} />

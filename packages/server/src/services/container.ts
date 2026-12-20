@@ -6,6 +6,7 @@ import { AssetService } from './assetService.js';
 import { FolderService } from './folderService.js';
 import { ArtboardService } from './artboardService.js';
 import { CredentialService } from './credentialService.js';
+import { IntegrationService } from './integrationService.js';
 
 export interface ServiceContainer {
   config: ServerConfig;
@@ -16,12 +17,13 @@ export interface ServiceContainer {
   folders: FolderService;
   artboards: ArtboardService;
   credentials: CredentialService;
+  integrations: IntegrationService;
   close(): void;
 }
 
 export function createServiceContainer(
   config: ServerConfig,
-  options?: { externalNotifyUrl?: string }
+  options?: { externalNotifyUrl?: string; integrationHomeDir?: string }
 ): ServiceContainer {
   const database = new ArtDockDatabase(config.dbPath);
   const eventBus = new AppEventBus(options?.externalNotifyUrl);
@@ -30,6 +32,7 @@ export function createServiceContainer(
   const folders = new FolderService(database.db, eventBus);
   const artboards = new ArtboardService(database.db, eventBus);
   const credentials = new CredentialService(database.db, config.keyPath, eventBus);
+  const integrations = new IntegrationService(config, { homeDir: options?.integrationHomeDir });
 
   return {
     config,
@@ -40,6 +43,7 @@ export function createServiceContainer(
     folders,
     artboards,
     credentials,
+    integrations,
     close() {
       database.close();
     },

@@ -9,8 +9,11 @@ import type {
   AssetProvenance,
   AssetSummary,
   CredentialSummary,
+  IntegrationDoctorReport,
+  IntegrationTarget,
   MajorCategory,
   MajorCategoryMeta,
+  McpTransportMode,
   StorageMode,
   SubcategoryRecord,
   VirtualFolder,
@@ -255,6 +258,30 @@ export const api = {
     request<{ ok: boolean }>(`/api/credentials/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   revealCredential: (id: string) =>
     request<{ key: string; value: string }>(`/api/credentials/${encodeURIComponent(id)}/reveal`),
+
+  // AI Integrations (Antigravity & Codex MCP + Skill)
+  getIntegrationStatus: () => request<IntegrationDoctorReport>('/api/integrations/status'),
+  installIntegrations: (targets: IntegrationTarget[], transport: McpTransportMode) =>
+    request<{ warnings: string[]; report: IntegrationDoctorReport }>('/api/integrations/install', {
+      method: 'POST',
+      body: JSON.stringify({ targets, transport }),
+    }),
+  uninstallIntegrations: (targets: IntegrationTarget[]) =>
+    request<{ ok: boolean; report: IntegrationDoctorReport }>('/api/integrations/uninstall', {
+      method: 'POST',
+      body: JSON.stringify({ targets }),
+    }),
+  testMcpHandshake: (transport: McpTransportMode) =>
+    request<{
+      ok: boolean;
+      transport: McpTransportMode;
+      toolCount: number;
+      latencyMs: number;
+      error?: string;
+    }>('/api/integrations/test-mcp', {
+      method: 'POST',
+      body: JSON.stringify({ transport }),
+    }),
 };
 
 export function subscribeAppEvents(onEvent: (event: AppEvent) => void): () => void {

@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Music,
   Palette,
+  Plug,
   Settings2,
   Trash2,
 } from 'lucide-react';
@@ -21,7 +22,7 @@ import {
   type VirtualFolder,
 } from '@artdock/shared';
 
-export type NavSection = 'library' | 'artboard' | 'vault' | 'trash';
+export type NavSection = 'library' | 'artboard' | 'vault' | 'integrations' | 'trash';
 
 export interface LibraryFilter {
   majorCategory?: MajorCategory;
@@ -144,6 +145,18 @@ export function Sidebar({
         >
           <KeyRound className="h-4 w-4" />
           API Key 凭证中心
+        </button>
+
+        <button
+          onClick={() => onSelectSection('integrations')}
+          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
+            section === 'integrations'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+          }`}
+        >
+          <Plug className="h-4 w-4" />
+          AI 接入 (MCP & Skill)
         </button>
 
         <button

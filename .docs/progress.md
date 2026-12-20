@@ -19,4 +19,5 @@
 ## 交付记录
 
 - 2026-12-20：整理用户首轮需求并确认分类扩充与架构方案（[requirements-raw.md](requirements-raw.md)、[design-proposal.md](design-proposal.md)）。
-- 2026-12-20：完成 ArtDock V0.1 全栈实现（资产管理、多格式预览、虚拟文件夹与血缘元数据、交互画板与 AI MCP 实时演示、AES-256-GCM 凭证中心、HTTP + Stdio MCP Server），通过全量构建与自动化端到端测试。
+- 2026-12-20：完成 ArtDock V0.1 全栈实现（资产管理、多格式预览、虚拟文件夹与血缘元数据、交互画板与 AI MCP 实时演示、AES-256-GCM 凭证中心、HTTP + Stdio MCP Server），通过全量构建与自动化端到端测试（提交 `dcc67a2`）。
+- 2026-12-20：按用户确认新增配套 `artdock` Skill（1 主 Skill + 3 份参考手册）、Antigravity 原生插件与 Codex 全局安全安装器（默认 Stdio，支持切换 HTTP / `--doctor` / `--uninstall`）及 Web UI「AI 接入中心」面板。

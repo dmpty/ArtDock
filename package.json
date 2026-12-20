@@ -13,6 +13,7 @@
     "build": "npm run build --workspace=@artdock/shared && npm run build --workspace=@artdock/server && npm run build --workspace=@artdock/web",
     "start": "node packages/server/dist/index.js",
     "mcp:stdio": "node packages/server/dist/mcp/stdio.js",
+    "setup": "npm run build --workspace=@artdock/shared && npm run build --workspace=@artdock/server && node packages/server/dist/cli/setup.js",
     "test": "npm run build --workspace=@artdock/shared && npm run test --workspace=@artdock/server",
     "typecheck": "npm run typecheck --workspace=@artdock/shared && npm run typecheck --workspace=@artdock/server && npm run typecheck --workspace=@artdock/web"
   },

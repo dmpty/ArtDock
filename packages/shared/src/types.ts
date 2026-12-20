@@ -196,3 +196,30 @@ export interface AppEvent {
   summary?: string;
   timestamp: string;
 }
+
+export type IntegrationTarget = 'antigravity' | 'codex';
+export type McpTransportMode = 'stdio' | 'http';
+
+export interface ClientIntegrationStatus {
+  target: IntegrationTarget;
+  label: string;
+  detected: boolean;
+  mcpInstalled: boolean;
+  mcpTransport: McpTransportMode | null;
+  skillInstalled: boolean;
+  mcpPath: string;
+  skillPath: string;
+  notes: string;
+}
+
+export interface IntegrationDoctorReport {
+  nodeVersion: string;
+  stdioScriptExists: boolean;
+  stdioScriptPath: string;
+  skillSourceExists: boolean;
+  skillSourcePath: string;
+  httpServerReachable: boolean;
+  mcpHttpUrl: string;
+  clients: ClientIntegrationStatus[];
+}
+

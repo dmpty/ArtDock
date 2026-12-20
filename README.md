@@ -57,34 +57,34 @@ npm run dev
 
 ---
 
-## MCP 客户端接入配置
+## 一键安装 MCP 与配套 Skill（支持 Antigravity + Codex）
 
-### 方式一：Streamable HTTP（推荐，支持与浏览器画板零延迟实时联动）
+ArtDock 配套提供 1 个主工作流 Skill + 3 份按需参考手册（位于 `integrations/skills/artdock/`），规范资产入库分类、血缘维护、画板实时演示与 API Key 安全使用。
 
-先运行 `npm start` 启动本地服务，再在 AI 客户端（Antigravity / Cursor / Claude / Codex 等）中配置：
+### 方式 A：命令行一键安装（推荐，默认 Stdio）
 
-```json
-{
-  "mcpServers": {
-    "artdock": {
-      "url": "http://127.0.0.1:3840/mcp"
-    }
-  }
-}
+```bash
+# 1. 一键安装到 Antigravity（原生插件包）+ Codex（全局 config.toml + Skill），默认 Stdio
+npm run setup
+
+# 可选参数：
+npm run setup -- --target antigravity --transport stdio
+npm run setup -- --target codex --transport http
+npm run setup -- --doctor        # 环境自检 + 实际 MCP 握手测试
+npm run setup -- --uninstall     # 干净卸载（不影响其他已有 MCP 配置）
 ```
 
-### 方式二：Stdio（无需常驻，也可与运行中的 Web 服务联动推送画板更新）
+- **Antigravity**：以单个原生插件包安装至 `~/.gemini/config/plugins/artdock/`（包含 `plugin.json`、`mcp_config.json` 与 `skills/artdock/`），可在插件页整体启停。
+- **Codex**：自动备份原配置（`config.toml.artdock.bak`），安全合并 `[mcp_servers.artdock]` 到 `~/.codex/config.toml`，并将 Skill 安装至 `~/.agents/skills/artdock/`。
 
-```json
-{
-  "mcpServers": {
-    "artdock-stdio": {
-      "command": "node",
-      "args": ["E:/ai-projects/ArtDock/packages/server/dist/mcp/stdio.js"]
-    }
-  }
-}
-```
+### 方式 B：Web UI 可视化一键安装
+
+运行 `npm start` 打开 `http://127.0.0.1:3840`，进入左侧 **「AI 接入 (MCP & Skill)」** 页面，即可查看 Antigravity 与 Codex 安装状态、切换 Stdio / Streamable HTTP、点击一键安装/卸载或执行实时 MCP 握手测试。
+
+### 方式 C：手动配置参考
+
+- **Streamable HTTP**：`http://127.0.0.1:3840/mcp`
+- **Stdio**：`node <ArtDock目录>/packages/server/dist/mcp/stdio.js`
 
 ### 环境变量（可选）
 
