@@ -4,6 +4,8 @@
 
 ## 当前任务
 
+> 进行中（已暂停）：UI 视觉美化（字号、字体、新 Logo、主题），改动尚未提交。Devin 日额度已耗尽，交接见 [handoff.md](handoff.md)。
+
 - 状态：已完成首版全部 6 项核心需求开发与自动化验证
 - 目标与验收：根据 [原始需求](requirements-raw.md) 与已确认的 [设计提案](design-proposal.md)，完成 ArtDock 本地美术资产管理 Web App、交互画板、加密凭证中心及 HTTP/Stdio MCP Server 的完整实现与集成测试。
 - 已完成与分支：`master`
@@ -21,3 +23,4 @@
 - 2026-12-20：整理用户首轮需求并确认分类扩充与架构方案（[requirements-raw.md](requirements-raw.md)、[design-proposal.md](design-proposal.md)）。
 - 2026-12-20：完成 ArtDock V0.1 全栈实现（资产管理、多格式预览、虚拟文件夹与血缘元数据、交互画板与 AI MCP 实时演示、AES-256-GCM 凭证中心、HTTP + Stdio MCP Server），通过全量构建与自动化端到端测试（提交 `dcc67a2`）。
 - 2026-12-20：按用户确认新增配套 `artdock` Skill（1 主 Skill + 3 份参考手册）、Antigravity 原生插件与 Codex 全局安全安装器（默认 Stdio，支持切换 HTTP / `--doctor` / `--uninstall`）及 Web UI「AI 接入中心」面板。
+- 2026-12-20：开始 UI 视觉美化。已为 Devin 安装 artdock MCP；打包 Ubuntu Mono / Glow Sans SC 字体子集；通过凭证库 ARK_KEY + Seedream 5.5 生成新 Logo，并导入资产库「ArtDock 品牌」文件夹；完成主题与主要组件的样式改版。typecheck 和 build 已通过；test 与宽屏走查待补，Devin 日额度耗尽后暂停，详见 [handoff.md](handoff.md)。
