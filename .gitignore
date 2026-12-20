@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Local ArtDock runtime data, database, and encryption keys
+data/
+.artdock/
+*.db
+*.db-wal
+*.db-shm
+*.key
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and caches
+*.log
+.vite/
+.DS_Store
+Thumbs.db

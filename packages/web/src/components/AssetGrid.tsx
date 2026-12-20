@@ -1,0 +1,371 @@
+import { useState } from 'react';
+import {
+  Box,
+  Download,
+  Film,
+  GitBranch,
+  Grid,
+  List,
+  Music,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import type { AssetSummary, SubcategoryRecord, VirtualFolder } from '@artdock/shared';
+import { assetFileUrl, formatBytes } from '../api/client';
+
+interface AssetGridProps {
+  title: string;
+  subtitle?: string;
+  assets: AssetSummary[];
+  subcategories: SubcategoryRecord[];
+  folders: VirtualFolder[];
+  search: string;
+  onSearchChange: (val: string) => void;
+  onOpenImport: () => void;
+  onDropFiles: (files: File[]) => Promise<void>;
+  onSelectAsset: (asset: AssetSummary) => void;
+  onContextMenuAsset: (e: React.MouseEvent, asset: AssetSummary) => void;
+  onExportAsset: (asset: AssetSummary) => void;
+  onTrashAsset: (asset: AssetSummary) => void;
+}
+
+export function AssetGrid({
+  title,
+  subtitle,
+  assets,
+  subcategories,
+  folders,
+  search,
+  onSearchChange,
+  onOpenImport,
+  onDropFiles,
+  onSelectAsset,
+  onContextMenuAsset,
+  onExportAsset,
+  onTrashAsset,
+}: AssetGridProps) {
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [draggingOver, setDraggingOver] = useState(false);
+
+  const subMap = new Map(subcategories.map((s) => [s.id, s]));
+  const folderMap = new Map(folders.map((f) => [f.id, f]));
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setDraggingOver(false);
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length > 0) {
+      await onDropFiles(files);
+    }
+  };
+
+  return (
+    <div
+      className="relative flex h-full flex-col overflow-hidden"
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!draggingOver) setDraggingOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDraggingOver(false);
+      }}
+      onDrop={handleDrop}
+    >
+      {/* Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-3.5">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-base font-semibold text-slate-100">{title}</h1>
+            <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400">
+              {assets.length} 项
+            </span>
+          </div>
+          {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="搜索名称、标签、Prompt、版权..."
+              className="w-64 rounded-lg border border-slate-700/80 bg-slate-900 py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-0.5">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`rounded-md p-1.5 ${
+                viewMode === 'grid' ? 'bg-slate-800 text-indigo-300' : 'text-slate-500 hover:text-slate-300'
+              }`}
+              title="网格视图"
+            >
+              <Grid className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`rounded-md p-1.5 ${
+                viewMode === 'list' ? 'bg-slate-800 text-indigo-300' : 'text-slate-500 hover:text-slate-300'
+              }`}
+              title="列表视图"
+            >
+              <List className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <button
+            onClick={onOpenImport}
+            className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-500"
+          >
+            <Plus className="h-4 w-4" />
+            导入资产
+          </button>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto p-6">
+        {assets.length === 0 ? (
+          <div className="flex h-80 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-800 bg-slate-900/30 p-8 text-center">
+            <Upload className="mb-3 h-10 w-10 text-slate-600" />
+            <p className="text-sm font-medium text-slate-300">当前视图暂无美术资产</p>
+            <p className="mt-1 text-xs text-slate-500">
+              可直接将 2D 图片、3D 模型（GLB/OBJ/FBX/STL）、视频或音频拖拽至此导入，或点击右上角「导入资产」
+            </p>
+            <button
+              onClick={onOpenImport}
+              className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+            >
+              立即导入资产
+            </button>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {assets.map((asset) => {
+              const sub = subMap.get(asset.subcategoryId);
+              const lineageTotal = asset.upstreamIds.length + asset.downstreamCount;
+              return (
+                <div
+                  key={asset.id}
+                  onClick={() => onSelectAsset(asset)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    onContextMenuAsset(e, asset);
+                  }}
+                  className="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-800/90 bg-slate-900/70 transition hover:border-indigo-500/60 hover:bg-slate-900"
+                >
+                  {/* Thumbnail Area */}
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
+                    {asset.majorCategory === '2d' && (
+                      <div className="checkerboard-dark flex h-full w-full items-center justify-center p-2">
+                        <img
+                          src={assetFileUrl(asset.id)}
+                          alt={asset.displayName}
+                          loading="lazy"
+                          className="max-h-full max-w-full object-contain transition duration-200 group-hover:scale-105"
+                        />
+                      </div>
+                    )}
+
+                    {asset.majorCategory === '3d' && (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950/50 to-slate-950 text-indigo-300">
+                        <Box className="h-10 w-10 opacity-85 transition group-hover:scale-110" />
+                        <span className="mt-1.5 rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-[10px] uppercase">
+                          3D {asset.ext}
+                        </span>
+                      </div>
+                    )}
+
+                    {asset.majorCategory === 'video' && (
+                      <div className="relative flex h-full w-full items-center justify-center bg-black">
+                        <video
+                          src={assetFileUrl(asset.id)}
+                          muted
+                          preload="metadata"
+                          className="h-full w-full object-cover opacity-85"
+                        />
+                        <div className="absolute right-2 bottom-2 flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white">
+                          <Film className="h-3 w-3" />
+                          VIDEO
+                        </div>
+                      </div>
+                    )}
+
+                    {asset.majorCategory === 'audio' && (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-emerald-950/40 to-slate-950 text-emerald-300">
+                        <Music className="h-10 w-10 opacity-85 transition group-hover:scale-110" />
+                        <span className="mt-1.5 rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] uppercase">
+                          AUDIO {asset.ext}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Top badges */}
+                    <div className="absolute top-2 left-2 flex items-center gap-1">
+                      <span className="rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-200 backdrop-blur">
+                        {sub?.name ?? asset.majorCategory.toUpperCase()}
+                      </span>
+                    </div>
+
+                    {/* Hover Quick Actions */}
+                    <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition group-hover:opacity-100">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onExportAsset(asset);
+                        }}
+                        className="rounded-md bg-black/75 p-1 text-slate-200 hover:bg-indigo-600"
+                        title="导出 / 另存为"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTrashAsset(asset);
+                        }}
+                        className="rounded-md bg-black/75 p-1 text-rose-300 hover:bg-rose-600 hover:text-white"
+                        title="移入回收站"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="flex flex-1 flex-col justify-between p-2.5">
+                    <div className="truncate text-xs font-medium text-slate-100" title={asset.displayName}>
+                      {asset.displayName}
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                      <span>
+                        {asset.width && asset.height
+                          ? `${asset.width}×${asset.height}`
+                          : formatBytes(asset.fileSize)}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {lineageTotal > 0 && (
+                          <span
+                            className="flex items-center gap-0.5 text-amber-400"
+                            title={`血缘关联：上游 ${asset.upstreamIds.length} / 下游 ${asset.downstreamCount}`}
+                          >
+                            <GitBranch className="h-3 w-3" />
+                            {lineageTotal}
+                          </span>
+                        )}
+                        {asset.folderIds.length > 0 && (
+                          <div className="flex items-center gap-0.5">
+                            {asset.folderIds.slice(0, 3).map((fid) => (
+                              <span
+                                key={fid}
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: folderMap.get(fid)?.color ?? '#6366f1' }}
+                                title={folderMap.get(fid)?.name}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-800 bg-slate-950/60 text-[11px] text-slate-400">
+                <tr>
+                  <th className="px-4 py-2.5">应用内名称</th>
+                  <th className="px-4 py-2.5">分类</th>
+                  <th className="px-4 py-2.5">原文件名</th>
+                  <th className="px-4 py-2.5">规格 / 大小</th>
+                  <th className="px-4 py-2.5">虚拟文件夹</th>
+                  <th className="px-4 py-2.5 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {assets.map((asset) => (
+                  <tr
+                    key={asset.id}
+                    onClick={() => onSelectAsset(asset)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      onContextMenuAsset(e, asset);
+                    }}
+                    className="cursor-pointer hover:bg-slate-800/50"
+                  >
+                    <td className="px-4 py-2.5 font-medium text-slate-100">{asset.displayName}</td>
+                    <td className="px-4 py-2.5 text-slate-300">
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px]">
+                        {subMap.get(asset.subcategoryId)?.name ?? asset.majorCategory}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-[11px] text-slate-400">
+                      {asset.originalFilename}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-400">
+                      {asset.width && asset.height ? `${asset.width}×${asset.height} · ` : ''}
+                      {formatBytes(asset.fileSize)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex flex-wrap gap-1">
+                        {asset.folderIds.map((fid) => {
+                          const f = folderMap.get(fid);
+                          if (!f) return null;
+                          return (
+                            <span
+                              key={fid}
+                              className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300"
+                            >
+                              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: f.color }} />
+                              {f.name}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onExportAsset(asset);
+                        }}
+                        className="mr-2 text-sky-400 hover:underline"
+                      >
+                        另存为
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTrashAsset(asset);
+                        }}
+                        className="text-rose-400 hover:underline"
+                      >
+                        删除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Drag & Drop Overlay */}
+      {draggingOver && (
+        <div className="pointer-events-none absolute inset-3 z-30 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-950/75 backdrop-blur-sm">
+          <Upload className="mb-2 h-12 w-12 text-indigo-300" />
+          <p className="text-base font-semibold text-white">松开鼠标即可导入美术资产</p>
+        </div>
+      )}
+    </div>
+  );
+}

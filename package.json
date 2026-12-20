@@ -1,0 +1,23 @@
+{
+  "name": "artdock",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "packages/server",
+    "packages/web"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace=@artdock/shared && concurrently -n server,web -c cyan,magenta \"npm run dev --workspace=@artdock/server\" \"npm run dev --workspace=@artdock/web\"",
+    "build": "npm run build --workspace=@artdock/shared && npm run build --workspace=@artdock/server && npm run build --workspace=@artdock/web",
+    "start": "node packages/server/dist/index.js",
+    "mcp:stdio": "node packages/server/dist/mcp/stdio.js",
+    "test": "npm run build --workspace=@artdock/shared && npm run test --workspace=@artdock/server",
+    "typecheck": "npm run typecheck --workspace=@artdock/shared && npm run typecheck --workspace=@artdock/server && npm run typecheck --workspace=@artdock/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

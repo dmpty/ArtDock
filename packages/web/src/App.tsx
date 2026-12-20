@@ -1,0 +1,309 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  MAJOR_CATEGORIES,
+  type AppEvent,
+  type AssetSummary,
+  type SubcategoryRecord,
+  type VirtualFolder,
+} from '@artdock/shared';
+import { api, subscribeAppEvents } from './api/client';
+import { Sidebar, type LibraryFilter, type NavSection } from './components/Sidebar';
+import { AssetGrid } from './components/AssetGrid';
+import { ContextMenu } from './components/ContextMenu';
+import { ImportModal } from './components/ImportModal';
+import { ExportModal } from './components/ExportModal';
+import { AssetPreviewModal } from './components/AssetPreviewModal';
+import { CategoryManagerModal } from './components/CategoryManagerModal';
+import { TrashView } from './components/TrashView';
+import { VaultView } from './components/VaultView';
+import { ArtboardWorkspace } from './components/ArtboardWorkspace';
+
+export function App() {
+  const [section, setSection] = useState<NavSection>('library');
+  const [filter, setFilter] = useState<LibraryFilter>({});
+  const [search, setSearch] = useState('');
+
+  const [subcategories, setSubcategories] = useState<SubcategoryRecord[]>([]);
+  const [folders, setFolders] = useState<VirtualFolder[]>([]);
+  const [allAssets, setAllAssets] = useState<AssetSummary[]>([]);
+  const [filteredAssets, setFilteredAssets] = useState<AssetSummary[]>([]);
+  const [trashedAssets, setTrashedAssets] = useState<AssetSummary[]>([]);
+
+  // Modals & Menus
+  const [showImport, setShowImport] = useState(false);
+  const [showCatManager, setShowCatManager] = useState(false);
+  const [previewAssetId, setPreviewAssetId] = useState<string | null>(null);
+  const [exportAsset, setExportAsset] = useState<AssetSummary | null>(null);
+  const [openArtboardId, setOpenArtboardId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    asset: AssetSummary;
+  } | null>(null);
+
+  const [lastEvent, setLastEvent] = useState<AppEvent | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3200);
+  }, []);
+
+  const reloadMeta = useCallback(async () => {
+    const [catRes, folderList, all, trashed] = await Promise.all([
+      api.listCategories(false),
+      api.listFolders(),
+      api.listAssets({ trashed: false }),
+      api.listAssets({ trashed: true }),
+    ]);
+    setSubcategories(catRes.subcategories);
+    setFolders(folderList);
+    setAllAssets(all);
+    setTrashedAssets(trashed);
+  }, []);
+
+  const reloadFilteredAssets = useCallback(async () => {
+    const list = await api.listAssets({
+      majorCategory: filter.majorCategory,
+      subcategoryId: filter.subcategoryId,
+      folderId: filter.folderId,
+      search: search.trim() || undefined,
+      trashed: false,
+    });
+    setFilteredAssets(list);
+  }, [filter.majorCategory, filter.subcategoryId, filter.folderId, search]);
+
+  const reloadAll = useCallback(async () => {
+    await Promise.all([reloadMeta(), reloadFilteredAssets()]);
+  }, [reloadMeta, reloadFilteredAssets]);
+
+  useEffect(() => {
+    reloadMeta().catch(() => {});
+  }, [reloadMeta]);
+
+  useEffect(() => {
+    reloadFilteredAssets().catch(() => {});
+  }, [reloadFilteredAssets]);
+
+  // Subscribe to real-time SSE events (including AI MCP changes!)
+  useEffect(() => {
+    return subscribeAppEvents((ev) => {
+      setLastEvent(ev);
+      if (ev.type === 'asset:changed' || ev.type === 'folder:changed' || ev.type === 'category:changed') {
+        reloadAll().catch(() => {});
+      }
+      if (ev.actor === 'mcp' && ev.summary) {
+        showToast(`AI MCP：${ev.summary}`);
+      }
+    });
+  }, [reloadAll, showToast]);
+
+  const headerInfo = useMemo(() => {
+    if (filter.folderId) {
+      const f = folders.find((x) => x.id === filter.folderId);
+      return {
+        title: f ? `文件夹：${f.name}` : '虚拟文件夹',
+        subtitle: '虚拟逻辑分组，不改动本地文件与引用；右键资产可调整所属文件夹',
+      };
+    }
+    if (filter.subcategoryId) {
+      const sub = subcategories.find((s) => s.id === filter.subcategoryId);
+      const major = MAJOR_CATEGORIES.find((m) => m.id === filter.majorCategory);
+      return {
+        title: `${major?.name ?? ''} / ${sub?.name ?? ''}`,
+        subtitle: sub?.description,
+      };
+    }
+    if (filter.majorCategory) {
+      const major = MAJOR_CATEGORIES.find((m) => m.id === filter.majorCategory);
+      return {
+        title: major?.name ?? '资产库',
+        subtitle: major?.description,
+      };
+    }
+    return {
+      title: '全部美术资产',
+      subtitle: '支持 2D / 3D / 视频 / 音频预览、虚拟文件夹多归属、血缘引用与 MCP 协作',
+    };
+  }, [filter, folders, subcategories]);
+
+  const handleCreateFolder = async (name: string, color: string) => {
+    await api.createFolder({ name, color });
+    await reloadMeta();
+    showToast(`已新建虚拟文件夹「${name}」`);
+  };
+
+  const handleDeleteFolder = async (folder: VirtualFolder) => {
+    if (!confirm(`确定删除虚拟文件夹「${folder.name}」吗？（绝不会删除其中资产与本地文件）`)) return;
+    await api.deleteFolder(folder.id);
+    if (filter.folderId === folder.id) setFilter({});
+    await reloadAll();
+  };
+
+  const handleToggleAssetFolder = async (folderId: string, asset: AssetSummary) => {
+    const inside = asset.folderIds.includes(folderId);
+    if (inside) {
+      await api.removeAssetsFromFolder(folderId, [asset.id]);
+    } else {
+      await api.addAssetsToFolder(folderId, [asset.id]);
+    }
+    await reloadAll();
+    // Refresh context menu asset state if still open
+    setContextMenu((prev) => {
+      if (!prev || prev.asset.id !== asset.id) return prev;
+      const nextIds = inside
+        ? prev.asset.folderIds.filter((id) => id !== folderId)
+        : [...prev.asset.folderIds, folderId];
+      return { ...prev, asset: { ...prev.asset, folderIds: nextIds } };
+    });
+  };
+
+  const handleCreateFolderAndAdd = async (folderName: string, asset: AssetSummary) => {
+    const created = await api.createFolder({ name: folderName });
+    await api.addAssetsToFolder(created.id, [asset.id]);
+    await reloadAll();
+    showToast(`已新建「${folderName}」并将「${asset.displayName}」加入其中`);
+  };
+
+  const handleTrashAsset = async (asset: AssetSummary) => {
+    await api.trashAsset(asset.id);
+    await reloadAll();
+    showToast(`已将「${asset.displayName}」移入回收站`);
+  };
+
+  const handleDropFiles = async (files: File[]) => {
+    await api.uploadAssets(files, {
+      majorCategory: filter.majorCategory,
+      subcategoryId: filter.subcategoryId,
+      folderIds: filter.folderId ? [filter.folderId] : undefined,
+    });
+    await reloadAll();
+    showToast(`成功导入 ${files.length} 个美术资产`);
+  };
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+      <Sidebar
+        section={section}
+        onSelectSection={setSection}
+        filter={filter}
+        onSelectFilter={setFilter}
+        subcategories={subcategories}
+        folders={folders}
+        totalAssetCount={allAssets.length}
+        trashCount={trashedAssets.length}
+        onCreateFolder={handleCreateFolder}
+        onDeleteFolder={handleDeleteFolder}
+        onOpenCategoryManager={() => setShowCatManager(true)}
+      />
+
+      <main className="relative min-w-0 flex-1 overflow-hidden">
+        {section === 'library' && (
+          <AssetGrid
+            title={headerInfo.title}
+            subtitle={headerInfo.subtitle}
+            assets={filteredAssets}
+            subcategories={subcategories}
+            folders={folders}
+            search={search}
+            onSearchChange={setSearch}
+            onOpenImport={() => setShowImport(true)}
+            onDropFiles={handleDropFiles}
+            onSelectAsset={(asset) => setPreviewAssetId(asset.id)}
+            onContextMenuAsset={(e, asset) =>
+              setContextMenu({ x: e.clientX, y: e.clientY, asset })
+            }
+            onExportAsset={(asset) => setExportAsset(asset)}
+            onTrashAsset={handleTrashAsset}
+          />
+        )}
+
+        {section === 'artboard' && (
+          <ArtboardWorkspace
+            assets={allAssets}
+            initialArtboardId={openArtboardId}
+            lastMcpEvent={lastEvent}
+            onInspectAsset={(id) => setPreviewAssetId(id)}
+          />
+        )}
+
+        {section === 'vault' && <VaultView />}
+
+        {section === 'trash' && (
+          <TrashView trashedAssets={trashedAssets} onRefresh={() => reloadAll().catch(() => {})} />
+        )}
+
+        {toast && (
+          <div className="pointer-events-none fixed right-6 bottom-6 z-50 rounded-xl border border-indigo-500/50 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-indigo-200 shadow-2xl backdrop-blur">
+            {toast}
+          </div>
+        )}
+      </main>
+
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          asset={contextMenu.asset}
+          folders={folders}
+          activeFolderId={filter.folderId ?? null}
+          onClose={() => setContextMenu(null)}
+          onPreview={(asset) => setPreviewAssetId(asset.id)}
+          onToggleFolder={handleToggleAssetFolder}
+          onCreateFolderAndAdd={handleCreateFolderAndAdd}
+          onRemoveFromCurrentFolder={async (folderId, asset) => {
+            await api.removeAssetsFromFolder(folderId, [asset.id]);
+            await reloadAll();
+            showToast(`已从当前文件夹移除「${asset.displayName}」（本地文件未变动）`);
+          }}
+          onExport={(asset) => setExportAsset(asset)}
+          onTrash={handleTrashAsset}
+        />
+      )}
+
+      {showImport && (
+        <ImportModal
+          subcategories={subcategories}
+          folders={folders}
+          defaultMajor={filter.majorCategory}
+          defaultSubcategoryId={filter.subcategoryId}
+          defaultFolderId={filter.folderId}
+          onClose={() => setShowImport(false)}
+          onImported={() => {
+            reloadAll().catch(() => {});
+            showToast('资产导入成功');
+          }}
+        />
+      )}
+
+      {exportAsset && (
+        <ExportModal asset={exportAsset} onClose={() => setExportAsset(null)} />
+      )}
+
+      {previewAssetId && (
+        <AssetPreviewModal
+          assetId={previewAssetId}
+          allAssets={allAssets}
+          subcategories={subcategories}
+          folders={folders}
+          onClose={() => setPreviewAssetId(null)}
+          onSelectAsset={(id) => setPreviewAssetId(id)}
+          onOpenArtboard={(artboardId) => {
+            setOpenArtboardId(artboardId);
+            setSection('artboard');
+          }}
+          onExport={(asset) => setExportAsset(asset)}
+          onTrash={handleTrashAsset}
+          onUpdated={() => reloadAll().catch(() => {})}
+        />
+      )}
+
+      {showCatManager && (
+        <CategoryManagerModal
+          onClose={() => setShowCatManager(false)}
+          onChanged={() => reloadAll().catch(() => {})}
+        />
+      )}
+    </div>
+  );
+}
