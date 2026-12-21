@@ -37,6 +37,20 @@ export async function buildApp(
     bodyLimit: 50 * 1024 * 1024,
   });
 
+  // Gracefully allow empty bodies with Content-Type: application/json (e.g. bodyless DELETE/POST)
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    const raw = typeof body === 'string' ? body.trim() : '';
+    if (!raw) {
+      done(null, undefined);
+      return;
+    }
+    try {
+      done(null, JSON.parse(raw));
+    } catch (err) {
+      done(err as Error, undefined);
+    }
+  });
+
   await app.register(cors, {
     origin: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],

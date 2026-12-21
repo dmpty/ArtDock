@@ -201,8 +201,15 @@ test('ArtDock Backend & MCP end-to-end verification', async (t) => {
     const inF2 = (await app.inject({ method: 'GET', url: `/api/assets?folderId=${f2.id}` })).json();
     assert.equal(inF2.length, 2);
 
-    // Delete folder 1 -> asset 1 file still exists untouched
-    await app.inject({ method: 'DELETE', url: `/api/folders/${f1.id}` });
+    // Delete folder 1 (even with Content-Type: application/json + empty body) -> folder removed, asset file untouched
+    const delFolderRes = await app.inject({
+      method: 'DELETE',
+      url: `/api/folders/${f1.id}`,
+      headers: { 'content-type': 'application/json' },
+    });
+    assert.equal(delFolderRes.statusCode, 200);
+    const foldersAfterDel = (await app.inject({ method: 'GET', url: '/api/folders' })).json();
+    assert.ok(!foldersAfterDel.some((f: { id: string }) => f.id === f1.id));
     const afterDel = (await app.inject({ method: 'GET', url: `/api/assets/${asset1Id}` })).json();
     assert.equal(afterDel.fileExists, true);
     assert.deepEqual(afterDel.folderIds, [f2.id]);

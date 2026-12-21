@@ -41,7 +41,7 @@ interface SidebarProps {
   totalAssetCount: number;
   trashCount: number;
   onCreateFolder: (name: string, color: string) => Promise<void>;
-  onDeleteFolder: (folder: VirtualFolder) => Promise<void>;
+  onDeleteFolder: (folder: VirtualFolder) => void;
   onOpenCategoryManager: () => void;
 }
 
@@ -67,6 +67,7 @@ export function Sidebar({
   onDeleteFolder,
   onOpenCategoryManager,
 }: SidebarProps) {
+  const [expandedUserFolders, setExpandedUserFolders] = useState(true);
   const [expandedMajors, setExpandedMajors] = useState<Record<string, boolean>>({
     '2d': true,
     '3d': true,
@@ -76,6 +77,31 @@ export function Sidebar({
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderColor, setNewFolderColor] = useState(FOLDER_COLORS[0]);
+
+  // Build ordered folder tree (root folders first, children indented underneath)
+  const orderedFolders = (() => {
+    const byId = new Map(folders.map((f) => [f.id, f]));
+    const childrenMap = new Map<string | null, VirtualFolder[]>();
+    for (const f of folders) {
+      const parentKey = f.parentId && byId.has(f.parentId) ? f.parentId : null;
+      const list = childrenMap.get(parentKey) ?? [];
+      list.push(f);
+      childrenMap.set(parentKey, list);
+    }
+    const result: Array<{ folder: VirtualFolder; depth: number }> = [];
+    const visited = new Set<string>();
+    const walk = (parentId: string | null, depth: number) => {
+      const children = childrenMap.get(parentId) ?? [];
+      for (const child of children) {
+        if (visited.has(child.id)) continue;
+        visited.add(child.id);
+        result.push({ folder: child, depth });
+        walk(child.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    return result;
+  })();
 
   const toggleMajor = (id: MajorCategory) => {
     setExpandedMajors((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -209,6 +235,164 @@ export function Sidebar({
           </div>
 
           <div className="space-y-0.5">
+            {/* User Folders (Pinned at Top of Asset Categories) */}
+            <div>
+              <div
+                className={`flex items-center rounded-lg pr-2 transition ${
+                  section === 'library' && filter.folderId
+                    ? 'bg-brand-500/15 text-brand-200'
+                    : 'text-slate-200 hover:bg-slate-800/50'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setExpandedUserFolders((v) => !v)}
+                  className="p-1.5 text-slate-400 hover:text-slate-200"
+                  title={expandedUserFolders ? '收起用户文件夹' : '展开用户文件夹'}
+                >
+                  {expandedUserFolders ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExpandedUserFolders((v) => !v)}
+                  className="flex flex-1 items-center justify-between py-2 text-left text-xs font-medium"
+                >
+                  <span className="flex items-center gap-2">
+                    <Folder className="h-4 w-4 text-brand-300" />
+                    用户文件夹
+                  </span>
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpandedUserFolders(true);
+                      setCreatingFolder((v) => !v);
+                    }}
+                    className="rounded p-1 text-slate-300 hover:bg-slate-700/80 hover:text-white"
+                    title="新建用户文件夹"
+                  >
+                    <FolderPlus className="h-3.5 w-3.5" />
+                  </button>
+                  <span
+                    className={`min-w-7 rounded-md px-2 py-0.5 text-center text-[14px] font-semibold tabular-nums ${
+                      section === 'library' && filter.folderId
+                        ? 'bg-brand-500/45 text-white ring-1 ring-brand-300/60'
+                        : 'bg-slate-800 text-slate-100 ring-1 ring-slate-600/80'
+                    }`}
+                  >
+                    {folders.length}
+                  </span>
+                </div>
+              </div>
+
+              {expandedUserFolders && (
+                <div className="mt-0.5 mb-2 ml-[1.15rem] space-y-0.5 border-l border-slate-800/80 pl-2.5">
+                  {creatingFolder && (
+                    <div className="animate-pop-in mb-2 space-y-2.5 rounded-xl border border-slate-700/70 bg-slate-900/90 p-3 shadow-lg shadow-black/20">
+                      <input
+                        autoFocus
+                        type="text"
+                        value={newFolderName}
+                        onChange={(e) => setNewFolderName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') submitNewFolder();
+                          if (e.key === 'Escape') setCreatingFolder(false);
+                        }}
+                        placeholder="输入文件夹名称..."
+                        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none"
+                      />
+                      <div className="flex items-center justify-between">
+                        <div className="flex gap-1">
+                          {FOLDER_COLORS.map((c) => (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => setNewFolderColor(c)}
+                              className={`h-5 w-5 rounded-full border-2 transition hover:scale-110 ${
+                                newFolderColor === c ? 'border-white' : 'border-transparent'
+                              }`}
+                              style={{ backgroundColor: c }}
+                            />
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={submitNewFolder}
+                          className="rounded-lg bg-brand-600 px-3 py-1 text-[13px] font-medium text-white hover:bg-brand-500"
+                        >
+                          创建
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {orderedFolders.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-slate-800 px-2.5 py-2 text-[12px] leading-relaxed text-slate-400">
+                      暂无文件夹，点右上角新建或右键资产添加
+                    </div>
+                  ) : (
+                    orderedFolders.map(({ folder, depth }) => {
+                      const active = section === 'library' && filter.folderId === folder.id;
+                      return (
+                        <div
+                          key={folder.id}
+                          style={{ paddingLeft: `${depth * 12}px` }}
+                          className={`group flex items-center justify-between rounded-lg pr-1.5 transition ${
+                            active
+                              ? 'bg-brand-500/20 font-medium text-white'
+                              : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectSection('library');
+                              onSelectFilter({ folderId: folder.id });
+                            }}
+                            className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-left text-xs"
+                          >
+                            <Folder
+                              className="h-3.5 w-3.5 shrink-0"
+                              style={{ color: folder.color, fill: `${folder.color}33` }}
+                            />
+                            <span className="truncate">{folder.name}</span>
+                          </button>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteFolder(folder);
+                              }}
+                              className="rounded p-1 text-slate-400 opacity-0 transition hover:bg-rose-500/15 hover:text-rose-300 group-hover:opacity-100 focus:opacity-100"
+                              title="删除用户文件夹（不删原文件）"
+                              aria-label={`删除用户文件夹 ${folder.name}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                            <span
+                              className={`min-w-6 rounded-md px-2 py-0.5 text-center text-[13px] font-semibold tabular-nums ${
+                                active
+                                  ? 'bg-brand-500/45 text-white ring-1 ring-brand-300/60'
+                                  : 'bg-slate-800/95 text-slate-100 ring-1 ring-slate-600/75'
+                              }`}
+                            >
+                              {folder.assetCount}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+
             {MAJOR_CATEGORIES.map((major) => {
               const Icon = MAJOR_ICONS[major.id];
               const subs = subcategories.filter((s) => s.majorCategory === major.id && !s.isHidden);
@@ -303,110 +487,6 @@ export function Sidebar({
               );
             })}
           </div>
-        </div>
-
-        {/* Custom Virtual Folders */}
-        <div>
-          <div className="mb-2 flex items-center justify-between px-2">
-            <span className="text-[13px] font-semibold tracking-[0.08em] text-slate-300 uppercase">
-              虚拟文件夹（不改原文件）
-            </span>
-            <button
-              onClick={() => setCreatingFolder((v) => !v)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-brand-300"
-              title="新建虚拟文件夹"
-            >
-              <FolderPlus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          {creatingFolder && (
-            <div className="animate-pop-in mb-2 space-y-2.5 rounded-xl border border-slate-700/70 bg-slate-900/90 p-3 shadow-lg shadow-black/20">
-              <input
-                autoFocus
-                type="text"
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') submitNewFolder();
-                }}
-                placeholder="输入文件夹名称..."
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
-              />
-              <div className="flex items-center justify-between">
-                <div className="flex gap-1">
-                  {FOLDER_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setNewFolderColor(c)}
-                      className={`h-5 w-5 rounded-full border-2 transition hover:scale-110 ${
-                        newFolderColor === c ? 'border-white' : 'border-transparent'
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
-                <button
-                  onClick={submitNewFolder}
-                  className="rounded-lg bg-brand-600 px-3 py-1 text-[13px] font-medium text-white hover:bg-brand-500"
-                >
-                  创建
-                </button>
-              </div>
-            </div>
-          )}
-
-          {folders.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-800 px-3 py-3 text-[13px] leading-relaxed text-slate-500">
-              暂无文件夹，可点击右上角新建或在资产卡片上右键「添加到文件夹」
-            </div>
-          ) : (
-            <div className="space-y-0.5">
-              {folders.map((folder) => {
-                const active = section === 'library' && filter.folderId === folder.id;
-                return (
-                  <div
-                    key={folder.id}
-                    className={`group flex items-center justify-between rounded-lg px-2.5 py-2 text-xs transition ${
-                      active
-                        ? 'bg-brand-500/15 text-brand-100'
-                        : 'text-slate-300 hover:bg-slate-800/50'
-                    }`}
-                  >
-                    <button
-                      onClick={() => {
-                        onSelectSection('library');
-                        onSelectFilter({ folderId: folder.id });
-                      }}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                    >
-                      <Folder className="h-4 w-4 shrink-0" style={{ color: folder.color, fill: `${folder.color}33` }} />
-                      <span className="truncate">{folder.name}</span>
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`min-w-6 rounded-md px-2 py-0.5 text-center text-[13px] font-semibold tabular-nums ${
-                          active
-                            ? 'bg-brand-500/45 text-white ring-1 ring-brand-300/60'
-                            : 'bg-slate-800/95 text-slate-100 ring-1 ring-slate-600/75'
-                        }`}
-                      >
-                        {folder.assetCount}
-                      </span>
-                      <button
-                        onClick={() => onDeleteFolder(folder)}
-                        className="hidden rounded p-0.5 text-slate-500 hover:text-rose-400 group-hover:block"
-                        title="删除虚拟文件夹（不删原文件）"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
     </aside>

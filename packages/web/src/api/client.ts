@@ -25,10 +25,11 @@ import type {
 } from '@artdock/shared';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const hasJsonBody = init?.body !== undefined && !(init.body instanceof FormData);
   const res = await fetch(url, {
     ...init,
     headers: {
-      ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(hasJsonBody ? { 'Content-Type': 'application/json' } : {}),
       ...init?.headers,
     },
   });

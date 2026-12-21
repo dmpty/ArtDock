@@ -15,6 +15,7 @@ import { ImportModal } from './components/ImportModal';
 import { ExportModal } from './components/ExportModal';
 import { AssetPreviewModal } from './components/AssetPreviewModal';
 import { CategoryManagerModal } from './components/CategoryManagerModal';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { TrashView } from './components/TrashView';
 import { VaultView } from './components/VaultView';
 import { IntegrationsView } from './components/IntegrationsView';
@@ -56,6 +57,9 @@ export function App() {
   // Modals & Menus
   const [showImport, setShowImport] = useState(false);
   const [showCatManager, setShowCatManager] = useState(false);
+  const [deletingFolder, setDeletingFolder] = useState<VirtualFolder | null>(null);
+  const [deletingFolderBusy, setDeletingFolderBusy] = useState(false);
+  const [deletingFolderError, setDeletingFolderError] = useState<string | null>(null);
   const [previewAssetId, setPreviewAssetId] = useState<string | null>(initialRoute.assetId);
   const [exportAsset, setExportAsset] = useState<AssetSummary | null>(null);
   const [openArtboardId, setOpenArtboardId] = useState<string | null>(initialRoute.artboardId);
@@ -138,8 +142,8 @@ export function App() {
     if (filter.folderId) {
       const f = folders.find((x) => x.id === filter.folderId);
       return {
-        title: f ? `文件夹：${f.name}` : '虚拟文件夹',
-        subtitle: '虚拟逻辑分组，不改动本地文件与引用；右键资产可调整所属文件夹',
+        title: f ? `用户文件夹：${f.name}` : '用户文件夹',
+        subtitle: '逻辑分组，不改动本地文件与引用；右键资产可调整所属文件夹',
       };
     }
     if (filter.subcategoryId) {
@@ -166,14 +170,30 @@ export function App() {
   const handleCreateFolder = async (name: string, color: string) => {
     await api.createFolder({ name, color });
     await reloadMeta();
-    showToast(`已新建虚拟文件夹「${name}」`);
+    showToast(`已新建用户文件夹「${name}」`);
   };
 
-  const handleDeleteFolder = async (folder: VirtualFolder) => {
-    if (!confirm(`确定删除虚拟文件夹「${folder.name}」吗？（绝不会删除其中资产与本地文件）`)) return;
-    await api.deleteFolder(folder.id);
-    if (filter.folderId === folder.id) setFilter({});
-    await reloadAll();
+  const handleRequestDeleteFolder = (folder: VirtualFolder) => {
+    setDeletingFolderError(null);
+    setDeletingFolder(folder);
+  };
+
+  const handleConfirmDeleteFolder = async () => {
+    if (!deletingFolder) return;
+    setDeletingFolderBusy(true);
+    setDeletingFolderError(null);
+    try {
+      const target = deletingFolder;
+      await api.deleteFolder(target.id);
+      setDeletingFolder(null);
+      if (filter.folderId === target.id) setFilter({});
+      await reloadAll();
+      showToast(`已删除用户文件夹「${target.name}」`);
+    } catch (err) {
+      setDeletingFolderError((err as Error).message || '删除失败，请重试');
+    } finally {
+      setDeletingFolderBusy(false);
+    }
   };
 
   const handleToggleAssetFolder = async (folderId: string, asset: AssetSummary) => {
@@ -229,7 +249,7 @@ export function App() {
         totalAssetCount={allAssets.length}
         trashCount={trashedAssets.length}
         onCreateFolder={handleCreateFolder}
-        onDeleteFolder={handleDeleteFolder}
+        onDeleteFolder={handleRequestDeleteFolder}
         onOpenCategoryManager={() => setShowCatManager(true)}
       />
 
@@ -344,6 +364,25 @@ export function App() {
         <CategoryManagerModal
           onClose={() => setShowCatManager(false)}
           onChanged={() => reloadAll().catch(() => {})}
+        />
+      )}
+
+      {deletingFolder && (
+        <ConfirmDialog
+          danger
+          title={`删除用户文件夹「${deletingFolder.name}」`}
+          description={`确定要删除用户文件夹「${deletingFolder.name}」吗？此操作仅移除逻辑分组，绝不会删除其中的 ${deletingFolder.assetCount} 个美术资产或本地文件。`}
+          extraNote={
+            folders.some((f) => f.parentId === deletingFolder.id)
+              ? '该文件夹下的子文件夹将自动移至顶层，不会被一并删除。'
+              : undefined
+          }
+          confirmLabel="确认删除"
+          cancelLabel="取消"
+          busy={deletingFolderBusy}
+          error={deletingFolderError}
+          onConfirm={handleConfirmDeleteFolder}
+          onCancel={() => setDeletingFolder(null)}
         />
       )}
     </div>
