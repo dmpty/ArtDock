@@ -72,6 +72,7 @@ export class ArtDockDatabase {
         parent_id TEXT REFERENCES virtual_folders(id) ON DELETE SET NULL,
         color TEXT NOT NULL DEFAULT '#6366f1',
         description TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -132,6 +133,19 @@ export class ArtDockDatabase {
         updated_at TEXT NOT NULL
       );
     `);
+
+    // Backward-compatible column migration for existing databases
+    const folderCols = this.db.prepare('PRAGMA table_info(virtual_folders)').all() as Array<{
+      name: string;
+    }>;
+    if (!folderCols.some((c) => c.name === 'sort_order')) {
+      this.db.exec('ALTER TABLE virtual_folders ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;');
+      const existing = this.db
+        .prepare('SELECT id FROM virtual_folders ORDER BY name ASC, created_at ASC')
+        .all() as Array<{ id: string }>;
+      const updateStmt = this.db.prepare('UPDATE virtual_folders SET sort_order = ? WHERE id = ?');
+      existing.forEach((row, idx) => updateStmt.run((idx + 1) * 10, row.id));
+    }
   }
 
   private seedSubcategories(): void {

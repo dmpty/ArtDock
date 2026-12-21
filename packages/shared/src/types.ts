@@ -119,7 +119,9 @@ export interface VirtualFolder {
   parentId: string | null;
   color: string;
   description: string;
+  sortOrder: number;
   assetCount: number;
+  directAssetCount: number;
   createdAt: string;
   updatedAt: string;
 }

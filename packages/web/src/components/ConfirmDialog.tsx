@@ -5,6 +5,9 @@ interface ConfirmDialogProps {
   title: string;
   description: string;
   extraNote?: string;
+  checkboxLabel?: string;
+  checkboxChecked?: boolean;
+  onCheckboxChange?: (checked: boolean) => void;
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
@@ -18,6 +21,9 @@ export function ConfirmDialog({
   title,
   description,
   extraNote,
+  checkboxLabel,
+  checkboxChecked = false,
+  onCheckboxChange,
   confirmLabel = '确认',
   cancelLabel = '取消',
   danger = false,
@@ -75,6 +81,18 @@ export function ConfirmDialog({
 
         <div className="space-y-2.5 px-5 py-4 text-xs leading-relaxed text-slate-300">
           <p>{description}</p>
+          {checkboxLabel && onCheckboxChange && (
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-2.5 text-xs text-slate-200 hover:border-slate-600">
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={checkboxChecked}
+                onChange={(e) => onCheckboxChange(e.target.checked)}
+                className="mt-0.5 shrink-0 accent-rose-500"
+              />
+              <span>{checkboxLabel}</span>
+            </label>
+          )}
           {extraNote && (
             <p className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-[13px] text-slate-400">
               {extraNote}

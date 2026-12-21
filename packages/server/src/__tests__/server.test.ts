@@ -213,6 +213,86 @@ test('ArtDock Backend & MCP end-to-end verification', async (t) => {
     const afterDel = (await app.inject({ method: 'GET', url: `/api/assets/${asset1Id}` })).json();
     assert.equal(afterDel.fileExists, true);
     assert.deepEqual(afterDel.folderIds, [f2.id]);
+
+    // Hierarchy: recursive distinct counts, reorder/reparent + cycle guard, asset move, and cascade delete
+    const rootP = (
+      await app.inject({ method: 'POST', url: '/api/folders', payload: { name: '项目根目录' } })
+    ).json();
+    const childA = (
+      await app.inject({
+        method: 'POST',
+        url: '/api/folders',
+        payload: { name: '子目录A', parentId: rootP.id },
+      })
+    ).json();
+    const childB = (
+      await app.inject({
+        method: 'POST',
+        url: '/api/folders',
+        payload: { name: '子目录B', parentId: rootP.id },
+      })
+    ).json();
+
+    await app.inject({
+      method: 'POST',
+      url: `/api/folders/${childA.id}/assets`,
+      payload: { assetIds: [asset1Id, asset2Id] },
+    });
+    await app.inject({
+      method: 'POST',
+      url: `/api/folders/${childB.id}/assets`,
+      payload: { assetIds: [asset2Id] },
+    });
+
+    // Parent assetCount is distinct total across descendants (2), while directAssetCount is 0
+    const listedWithCounts = (await app.inject({ method: 'GET', url: '/api/folders' })).json();
+    const rootStats = listedWithCounts.find((f: { id: string }) => f.id === rootP.id);
+    assert.equal(rootStats.assetCount, 2);
+    assert.equal(rootStats.directAssetCount, 0);
+
+    // Reorder childB before childA
+    const reorderRes = await app.inject({
+      method: 'POST',
+      url: `/api/folders/${childB.id}/move`,
+      payload: { parentId: rootP.id, beforeFolderId: childA.id },
+    });
+    assert.equal(reorderRes.statusCode, 200);
+    const orderedChildren = reorderRes
+      .json()
+      .filter((f: { parentId: string | null }) => f.parentId === rootP.id);
+    assert.deepEqual(
+      orderedChildren.map((f: { id: string }) => f.id),
+      [childB.id, childA.id]
+    );
+
+    // Prevent cycle: cannot move rootP inside childA
+    const cycleRes = await app.inject({
+      method: 'POST',
+      url: `/api/folders/${rootP.id}/move`,
+      payload: { parentId: childA.id },
+    });
+    assert.equal(cycleRes.statusCode, 400);
+
+    // Move asset1 from childA to childB
+    const moveAssetRes = await app.inject({
+      method: 'POST',
+      url: '/api/folders/move-asset',
+      payload: { assetId: asset1Id, fromFolderId: childA.id, toFolderId: childB.id, mode: 'move' },
+    });
+    assert.equal(moveAssetRes.statusCode, 200);
+    const asset1AfterMove = (await app.inject({ method: 'GET', url: `/api/assets/${asset1Id}` })).json();
+    assert.ok(!asset1AfterMove.folderIds.includes(childA.id));
+    assert.ok(asset1AfterMove.folderIds.includes(childB.id));
+
+    // Cascade delete rootP -> removes rootP, childA, childB, while assets remain intact
+    const cascadeDel = await app.inject({
+      method: 'DELETE',
+      url: `/api/folders/${rootP.id}?cascade=1`,
+    });
+    assert.equal(cascadeDel.statusCode, 200);
+    assert.equal(cascadeDel.json().deletedIds.length, 3);
+    const asset1StillThere = (await app.inject({ method: 'GET', url: `/api/assets/${asset1Id}` })).json();
+    assert.equal(asset1StillThere.fileExists, true);
   });
 
   // 4. Credentials Vault (encrypted KV, mcpVisible guard)

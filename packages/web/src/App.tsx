@@ -58,6 +58,7 @@ export function App() {
   const [showImport, setShowImport] = useState(false);
   const [showCatManager, setShowCatManager] = useState(false);
   const [deletingFolder, setDeletingFolder] = useState<VirtualFolder | null>(null);
+  const [deletingFolderCascade, setDeletingFolderCascade] = useState(false);
   const [deletingFolderBusy, setDeletingFolderBusy] = useState(false);
   const [deletingFolderError, setDeletingFolderError] = useState<string | null>(null);
   const [previewAssetId, setPreviewAssetId] = useState<string | null>(initialRoute.assetId);
@@ -167,14 +168,33 @@ export function App() {
     };
   }, [filter, folders, subcategories]);
 
-  const handleCreateFolder = async (name: string, color: string) => {
-    await api.createFolder({ name, color });
+  const handleCreateFolder = async (name: string, color: string, parentId?: string | null) => {
+    await api.createFolder({ name, color, parentId: parentId ?? null });
     await reloadMeta();
     showToast(`已新建用户文件夹「${name}」`);
   };
 
+  const countDescendantFolders = useCallback(
+    (folderId: string): number => {
+      let total = 0;
+      const stack = [folderId];
+      while (stack.length > 0) {
+        const cur = stack.pop()!;
+        for (const f of folders) {
+          if (f.parentId === cur) {
+            total += 1;
+            stack.push(f.id);
+          }
+        }
+      }
+      return total;
+    },
+    [folders]
+  );
+
   const handleRequestDeleteFolder = (folder: VirtualFolder) => {
     setDeletingFolderError(null);
+    setDeletingFolderCascade(false);
     setDeletingFolder(folder);
   };
 
@@ -184,15 +204,73 @@ export function App() {
     setDeletingFolderError(null);
     try {
       const target = deletingFolder;
-      await api.deleteFolder(target.id);
+      const res = await api.deleteFolder(target.id, { cascade: deletingFolderCascade });
+      const deletedSet = new Set(res.deletedIds ?? [target.id]);
       setDeletingFolder(null);
-      if (filter.folderId === target.id) setFilter({});
+      if (filter.folderId && deletedSet.has(filter.folderId)) setFilter({});
       await reloadAll();
-      showToast(`已删除用户文件夹「${target.name}」`);
+      showToast(
+        deletedSet.size > 1
+          ? `已删除用户文件夹「${target.name}」及 ${deletedSet.size - 1} 个子文件夹`
+          : `已删除用户文件夹「${target.name}」`
+      );
     } catch (err) {
       setDeletingFolderError((err as Error).message || '删除失败，请重试');
     } finally {
       setDeletingFolderBusy(false);
+    }
+  };
+
+  const handleMoveFolder = async (
+    folderId: string,
+    opts: { parentId: string | null; beforeFolderId?: string | null; afterFolderId?: string | null }
+  ) => {
+    try {
+      const moving = folders.find((f) => f.id === folderId);
+      const targetParent = opts.parentId ? folders.find((f) => f.id === opts.parentId) : null;
+      await api.moveFolder(folderId, opts);
+      await reloadAll();
+      if (moving) {
+        showToast(
+          opts.beforeFolderId || opts.afterFolderId
+            ? `已调整「${moving.name}」的排序`
+            : targetParent
+              ? `已将「${moving.name}」移入「${targetParent.name}」`
+              : `已将「${moving.name}」移回顶层`
+        );
+      }
+    } catch (err) {
+      showToast(`移动失败：${(err as Error).message}`);
+    }
+  };
+
+  const handleDropAssetOnFolder = async (
+    assetId: string,
+    targetFolderId: string,
+    sourceFolderId: string | null,
+    mode: 'move' | 'copy'
+  ) => {
+    if (sourceFolderId && sourceFolderId === targetFolderId) return;
+    try {
+      const asset = allAssets.find((a) => a.id === assetId);
+      const target = folders.find((f) => f.id === targetFolderId);
+      await api.moveAssetFolder({
+        assetId,
+        toFolderId: targetFolderId,
+        fromFolderId: sourceFolderId,
+        mode,
+      });
+      await reloadAll();
+      if (asset && target) {
+        const isMove = mode === 'move' && Boolean(sourceFolderId);
+        showToast(
+          isMove
+            ? `已将「${asset.displayName}」移至「${target.name}」`
+            : `已将「${asset.displayName}」加入「${target.name}」`
+        );
+      }
+    } catch (err) {
+      showToast(`调整归属失败：${(err as Error).message}`);
     }
   };
 
@@ -250,6 +328,8 @@ export function App() {
         trashCount={trashedAssets.length}
         onCreateFolder={handleCreateFolder}
         onDeleteFolder={handleRequestDeleteFolder}
+        onMoveFolder={handleMoveFolder}
+        onDropAssetOnFolder={handleDropAssetOnFolder}
         onOpenCategoryManager={() => setShowCatManager(true)}
       />
 
@@ -261,10 +341,17 @@ export function App() {
             assets={filteredAssets}
             subcategories={subcategories}
             folders={folders}
+            activeFolderId={filter.folderId ?? null}
             search={search}
             onSearchChange={setSearch}
             onOpenImport={() => setShowImport(true)}
+            onOpenFolder={(folderId) => {
+              setSection('library');
+              setFilter(folderId ? { folderId } : {});
+            }}
             onDropFiles={handleDropFiles}
+            onDropAssetOnFolder={handleDropAssetOnFolder}
+            onMoveFolder={handleMoveFolder}
             onSelectAsset={(asset) => setPreviewAssetId(asset.id)}
             onContextMenuAsset={(e, asset) =>
               setContextMenu({ x: e.clientX, y: e.clientY, asset })
@@ -367,24 +454,29 @@ export function App() {
         />
       )}
 
-      {deletingFolder && (
-        <ConfirmDialog
-          danger
-          title={`删除用户文件夹「${deletingFolder.name}」`}
-          description={`确定要删除用户文件夹「${deletingFolder.name}」吗？此操作仅移除逻辑分组，绝不会删除其中的 ${deletingFolder.assetCount} 个美术资产或本地文件。`}
-          extraNote={
-            folders.some((f) => f.parentId === deletingFolder.id)
-              ? '该文件夹下的子文件夹将自动移至顶层，不会被一并删除。'
-              : undefined
-          }
-          confirmLabel="确认删除"
-          cancelLabel="取消"
-          busy={deletingFolderBusy}
-          error={deletingFolderError}
-          onConfirm={handleConfirmDeleteFolder}
-          onCancel={() => setDeletingFolder(null)}
-        />
-      )}
+      {deletingFolder && (() => {
+        const descCount = countDescendantFolders(deletingFolder.id);
+        return (
+          <ConfirmDialog
+            danger
+            title={`删除用户文件夹「${deletingFolder.name}」`}
+            description={`确定要删除用户文件夹「${deletingFolder.name}」吗？此操作仅移除逻辑分组，绝不会删除其中的 ${deletingFolder.assetCount} 个美术资产或本地文件。`}
+            checkboxLabel={
+              descCount > 0
+                ? `同时删除其下 ${descCount} 个子文件夹（同样不会删除任何资产与本地文件；不勾选则子文件夹自动移至顶层）`
+                : undefined
+            }
+            checkboxChecked={deletingFolderCascade}
+            onCheckboxChange={setDeletingFolderCascade}
+            confirmLabel="确认删除"
+            cancelLabel="取消"
+            busy={deletingFolderBusy}
+            error={deletingFolderError}
+            onConfirm={handleConfirmDeleteFolder}
+            onCancel={() => setDeletingFolder(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

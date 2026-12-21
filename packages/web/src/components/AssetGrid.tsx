@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Box,
+  ChevronRight,
   Download,
   Film,
+  Folder,
   GitBranch,
   Grid,
   List,
@@ -19,6 +21,15 @@ import type {
   VirtualFolder,
 } from '@artdock/shared';
 import { assetFileUrl, formatBytes } from '../api/client';
+import {
+  MIME_ASSET,
+  MIME_FOLDER,
+  getActiveDrag,
+  isInternalDragEvent,
+  readDraggedAsset,
+  readDraggedFolder,
+  setActiveDrag,
+} from '../utils/dnd';
 
 const REVIEW_STATUS_BADGE: Record<AssetReviewStatus, { label: string; cls: string }> = {
   selected: { label: '已选用', cls: 'bg-emerald-500/20 text-emerald-200 ring-emerald-500/35' },
@@ -36,10 +47,22 @@ interface AssetGridProps {
   assets: AssetSummary[];
   subcategories: SubcategoryRecord[];
   folders: VirtualFolder[];
+  activeFolderId?: string | null;
   search: string;
   onSearchChange: (val: string) => void;
   onOpenImport: () => void;
+  onOpenFolder: (folderId: string | null) => void;
   onDropFiles: (files: File[]) => Promise<void>;
+  onDropAssetOnFolder: (
+    assetId: string,
+    targetFolderId: string,
+    sourceFolderId: string | null,
+    mode: 'move' | 'copy'
+  ) => Promise<void>;
+  onMoveFolder: (
+    folderId: string,
+    opts: { parentId: string | null; beforeFolderId?: string | null; afterFolderId?: string | null }
+  ) => Promise<void>;
   onSelectAsset: (asset: AssetSummary) => void;
   onContextMenuAsset: (e: React.MouseEvent, asset: AssetSummary) => void;
   onExportAsset: (asset: AssetSummary) => void;
@@ -52,10 +75,14 @@ export function AssetGrid({
   assets,
   subcategories,
   folders,
+  activeFolderId,
   search,
   onSearchChange,
   onOpenImport,
+  onOpenFolder,
   onDropFiles,
+  onDropAssetOnFolder,
+  onMoveFolder,
   onSelectAsset,
   onContextMenuAsset,
   onExportAsset,
@@ -63,11 +90,56 @@ export function AssetGrid({
 }: AssetGridProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [draggingOver, setDraggingOver] = useState(false);
+  const [hoverTargetFolderId, setHoverTargetFolderId] = useState<string | null>(null);
+  const [hoverDropKind, setHoverDropKind] = useState<'asset' | 'folder' | null>(null);
 
-  const subMap = new Map(subcategories.map((s) => [s.id, s]));
-  const folderMap = new Map(folders.map((f) => [f.id, f]));
+  const subMap = useMemo(() => new Map(subcategories.map((s) => [s.id, s])), [subcategories]);
+  const folderMap = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
+
+  const activeFolder = activeFolderId ? folderMap.get(activeFolderId) ?? null : null;
+
+  const breadcrumbChain = useMemo(() => {
+    if (!activeFolder) return [];
+    const chain: VirtualFolder[] = [];
+    const seen = new Set<string>();
+    let cur: VirtualFolder | undefined = activeFolder;
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      chain.unshift(cur);
+      cur = cur.parentId ? folderMap.get(cur.parentId) : undefined;
+    }
+    return chain;
+  }, [activeFolder, folderMap]);
+
+  const childFolders = useMemo(() => {
+    if (!activeFolderId) return [];
+    return folders.filter((f) => f.parentId === activeFolderId);
+  }, [folders, activeFolderId]);
+
+  const childCountByFolder = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const f of folders) {
+      if (f.parentId) {
+        map.set(f.parentId, (map.get(f.parentId) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [folders]);
+
+  const isDescendantFolder = (potentialDescendantId: string, ancestorId: string): boolean => {
+    let cur = folderMap.get(potentialDescendantId)?.parentId ?? null;
+    while (cur) {
+      if (cur === ancestorId) return true;
+      cur = folderMap.get(cur)?.parentId ?? null;
+    }
+    return false;
+  };
 
   const handleDrop = async (e: React.DragEvent) => {
+    if (isInternalDragEvent(e)) {
+      setDraggingOver(false);
+      return;
+    }
     e.preventDefault();
     setDraggingOver(false);
     const files = Array.from(e.dataTransfer.files ?? []);
@@ -76,10 +148,68 @@ export function AssetGrid({
     }
   };
 
+  const handleFolderTargetDragOver = (e: React.DragEvent, targetFolderId: string) => {
+    const activeDrag = getActiveDrag();
+    const types = Array.from(e.dataTransfer.types ?? []);
+    const isAsset = activeDrag?.kind === 'asset' || types.includes(MIME_ASSET);
+    const isFolder = activeDrag?.kind === 'folder' || types.includes(MIME_FOLDER);
+
+    if (isAsset) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = e.ctrlKey || e.altKey ? 'copy' : 'move';
+      setHoverTargetFolderId(targetFolderId);
+      setHoverDropKind('asset');
+      return;
+    }
+
+    if (isFolder) {
+      if (
+        activeDrag?.kind === 'folder' &&
+        (activeDrag.folderId === targetFolderId || isDescendantFolder(targetFolderId, activeDrag.folderId))
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      setHoverTargetFolderId(targetFolderId);
+      setHoverDropKind('folder');
+    }
+  };
+
+  const handleFolderTargetDrop = async (e: React.DragEvent, targetFolderId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setHoverTargetFolderId(null);
+    setHoverDropKind(null);
+
+    const assetPayload = readDraggedAsset(e);
+    if (assetPayload) {
+      setActiveDrag(null);
+      const mode: 'move' | 'copy' = e.ctrlKey || e.altKey ? 'copy' : 'move';
+      await onDropAssetOnFolder(assetPayload.assetId, targetFolderId, assetPayload.sourceFolderId, mode);
+      return;
+    }
+
+    const folderPayload = readDraggedFolder(e);
+    if (folderPayload) {
+      setActiveDrag(null);
+      if (
+        folderPayload.folderId === targetFolderId ||
+        isDescendantFolder(targetFolderId, folderPayload.folderId)
+      ) {
+        return;
+      }
+      await onMoveFolder(folderPayload.folderId, { parentId: targetFolderId });
+    }
+  };
+
   return (
     <div
       className="relative flex h-full flex-col overflow-hidden"
       onDragOver={(e) => {
+        if (isInternalDragEvent(e)) return;
         e.preventDefault();
         if (!draggingOver) setDraggingOver(true);
       }}
@@ -91,10 +221,56 @@ export function AssetGrid({
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/70 bg-slate-950/40 px-7 py-4 backdrop-blur">
         <div>
+          {breadcrumbChain.length > 0 && (
+            <nav className="mb-1.5 flex flex-wrap items-center gap-1 text-[12px] text-slate-400">
+              <button
+                type="button"
+                onClick={() => onOpenFolder(null)}
+                className="rounded px-1.5 py-0.5 hover:bg-slate-800 hover:text-slate-100"
+              >
+                全部资产
+              </button>
+              {breadcrumbChain.map((crumb, idx) => {
+                const isLast = idx === breadcrumbChain.length - 1;
+                const isDropHover = hoverTargetFolderId === crumb.id;
+                return (
+                  <span key={crumb.id} className="flex items-center gap-1">
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+                    <button
+                      type="button"
+                      onClick={() => !isLast && onOpenFolder(crumb.id)}
+                      onDragOver={(e) => !isLast && handleFolderTargetDragOver(e, crumb.id)}
+                      onDragLeave={() =>
+                        setHoverTargetFolderId((cur) => (cur === crumb.id ? null : cur))
+                      }
+                      onDrop={(e) => !isLast && handleFolderTargetDrop(e, crumb.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition ${
+                        isDropHover
+                          ? hoverDropKind === 'asset'
+                            ? 'bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400'
+                            : 'bg-brand-500/25 text-white ring-1 ring-brand-400'
+                          : isLast
+                            ? 'cursor-default font-medium text-slate-100'
+                            : 'hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <Folder
+                        className="h-3 w-3 shrink-0"
+                        style={{ color: crumb.color, fill: `${crumb.color}33` }}
+                      />
+                      {crumb.name}
+                    </button>
+                  </span>
+                );
+              })}
+            </nav>
+          )}
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold tracking-wide text-slate-50">{title}</h1>
             <span className="rounded-full bg-brand-500/15 px-2.5 py-0.5 text-[13px] text-brand-200 tabular-nums ring-1 ring-brand-500/20">
-              {assets.length} 项
+              {activeFolder && childFolders.length > 0
+                ? `总计 ${activeFolder.assetCount} 项 · 本级 ${assets.length} 项`
+                : `${assets.length} 项`}
             </span>
           </div>
           {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
@@ -144,23 +320,106 @@ export function AssetGrid({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-7 py-6">
-        {assets.length === 0 ? (
-          <div className="flex h-96 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-700/60 bg-slate-900/30 p-10 text-center">
-            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500/10 ring-1 ring-brand-500/25">
-              <Upload className="h-8 w-8 text-brand-300" />
+      <div className="flex-1 space-y-6 overflow-y-auto px-7 py-6">
+        {/* Direct Subfolders (shown when viewing a parent User Folder) */}
+        {activeFolderId && childFolders.length > 0 && (
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                <Folder className="h-4 w-4 text-brand-300" />
+                <span>子文件夹（{childFolders.length}）</span>
+                <span className="font-normal text-slate-500">点击进入 · 支持拖入资产或文件夹</span>
+              </div>
             </div>
-            <p className="text-base font-semibold text-slate-200">当前视图暂无美术资产</p>
-            <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-400">
-              可直接将 2D 图片、3D 模型（GLB/OBJ/FBX/STL）、视频或音频拖拽至此导入，或点击右上角「导入资产」
-            </p>
-            <button
-              onClick={onOpenImport}
-              className="mt-6 rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-medium text-white shadow-md shadow-brand-950/40 hover:bg-brand-500"
-            >
-              立即导入资产
-            </button>
-          </div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3.5">
+              {childFolders.map((sub) => {
+                const subChildren = childCountByFolder.get(sub.id) ?? 0;
+                const isDropHover = hoverTargetFolderId === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(MIME_FOLDER, JSON.stringify({ folderId: sub.id }));
+                      e.dataTransfer.effectAllowed = 'move';
+                      setActiveDrag({ kind: 'folder', folderId: sub.id });
+                    }}
+                    onDragEnd={() => {
+                      setActiveDrag(null);
+                      setHoverTargetFolderId(null);
+                      setHoverDropKind(null);
+                    }}
+                    onDragOver={(e) => handleFolderTargetDragOver(e, sub.id)}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setHoverTargetFolderId((cur) => (cur === sub.id ? null : cur));
+                      }
+                    }}
+                    onDrop={(e) => handleFolderTargetDrop(e, sub.id)}
+                    onClick={() => onOpenFolder(sub.id)}
+                    className={`group flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition ${
+                      isDropHover
+                        ? hoverDropKind === 'asset'
+                          ? 'border-emerald-400 bg-emerald-500/15 shadow-lg shadow-emerald-950/40'
+                          : 'border-brand-400 bg-brand-500/20 shadow-lg shadow-brand-950/40'
+                        : 'border-slate-800/80 bg-slate-900/65 hover:-translate-y-0.5 hover:border-brand-500/50 hover:bg-slate-900 hover:shadow-lg hover:shadow-brand-950/40'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/10"
+                        style={{ backgroundColor: `${sub.color}22` }}
+                      >
+                        <Folder
+                          className="h-5 w-5"
+                          style={{ color: sub.color, fill: `${sub.color}44` }}
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium text-slate-100 group-hover:text-white">
+                          {sub.name}
+                        </div>
+                        <div className="mt-0.5 text-[12px] text-slate-400">
+                          {subChildren > 0 ? `${subChildren} 个子文件夹 · ` : ''}
+                          共 {sub.assetCount} 项
+                        </div>
+                      </div>
+                    </div>
+                    <span className="min-w-7 shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-center text-[13px] font-semibold text-slate-100 tabular-nums ring-1 ring-slate-600/80">
+                      {sub.assetCount}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {assets.length === 0 ? (
+          activeFolderId && childFolders.length > 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/25 px-6 py-8 text-center">
+              <p className="text-xs text-slate-400">
+                本级文件夹暂无直接存放的美术资产；可点击上方子文件夹进入查看，或拖拽本地文件至此直接导入。
+              </p>
+            </div>
+          ) : (
+            <div className="flex h-96 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-700/60 bg-slate-900/30 p-10 text-center">
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500/10 ring-1 ring-brand-500/25">
+                <Upload className="h-8 w-8 text-brand-300" />
+              </div>
+              <p className="text-base font-semibold text-slate-200">当前视图暂无美术资产</p>
+              <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-400">
+                可直接将 2D 图片、3D 模型（GLB/OBJ/FBX/STL）、视频或音频拖拽至此导入，或点击右上角「导入资产」
+              </p>
+              <button
+                onClick={onOpenImport}
+                className="mt-6 rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-medium text-white shadow-md shadow-brand-950/40 hover:bg-brand-500"
+              >
+                立即导入资产
+              </button>
+            </div>
+          )
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5">
             {assets.map((asset) => {
@@ -169,6 +428,20 @@ export function AssetGrid({
               return (
                 <div
                   key={asset.id}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData(
+                      MIME_ASSET,
+                      JSON.stringify({ assetId: asset.id, sourceFolderId: activeFolderId ?? null })
+                    );
+                    e.dataTransfer.effectAllowed = 'copyMove';
+                    setActiveDrag({
+                      kind: 'asset',
+                      assetId: asset.id,
+                      sourceFolderId: activeFolderId ?? null,
+                    });
+                  }}
+                  onDragEnd={() => setActiveDrag(null)}
                   onClick={() => onSelectAsset(asset)}
                   onContextMenu={(e) => {
                     e.preventDefault();
@@ -312,7 +585,7 @@ export function AssetGrid({
                   <th className="px-4 py-2.5">分类</th>
                   <th className="px-4 py-2.5">原文件名</th>
                   <th className="px-4 py-2.5">规格 / 大小</th>
-                  <th className="px-4 py-2.5">虚拟文件夹</th>
+                  <th className="px-4 py-2.5">用户文件夹</th>
                   <th className="px-4 py-2.5 text-right">操作</th>
                 </tr>
               </thead>
@@ -320,6 +593,20 @@ export function AssetGrid({
                 {assets.map((asset) => (
                   <tr
                     key={asset.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(
+                        MIME_ASSET,
+                        JSON.stringify({ assetId: asset.id, sourceFolderId: activeFolderId ?? null })
+                      );
+                      e.dataTransfer.effectAllowed = 'copyMove';
+                      setActiveDrag({
+                        kind: 'asset',
+                        assetId: asset.id,
+                        sourceFolderId: activeFolderId ?? null,
+                      });
+                    }}
+                    onDragEnd={() => setActiveDrag(null)}
                     onClick={() => onSelectAsset(asset)}
                     onContextMenu={(e) => {
                       e.preventDefault();

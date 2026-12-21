@@ -174,8 +174,25 @@ export const api = {
     id: string,
     body: { name?: string; parentId?: string | null; color?: string; description?: string }
   ) => request<VirtualFolder>(`/api/folders/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
-  deleteFolder: (id: string) =>
-    request<{ ok: boolean }>(`/api/folders/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  moveFolder: (
+    id: string,
+    body: { parentId: string | null; beforeFolderId?: string | null; afterFolderId?: string | null }
+  ) => request<VirtualFolder[]>(`/api/folders/${encodeURIComponent(id)}/move`, { method: 'POST', body: JSON.stringify(body) }),
+  moveAssetFolder: (body: {
+    assetId: string;
+    toFolderId: string;
+    fromFolderId?: string | null;
+    mode?: 'move' | 'copy';
+  }) =>
+    request<{ targetFolder: VirtualFolder; mode: 'move' | 'copy' }>('/api/folders/move-asset', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  deleteFolder: (id: string, opts?: { cascade?: boolean }) =>
+    request<{ ok: boolean; deletedIds?: string[] }>(
+      `/api/folders/${encodeURIComponent(id)}${opts?.cascade ? '?cascade=1' : ''}`,
+      { method: 'DELETE' }
+    ),
   addAssetsToFolder: (folderId: string, assetIds: string[]) =>
     request<VirtualFolder>(`/api/folders/${encodeURIComponent(folderId)}/assets`, {
       method: 'POST',
