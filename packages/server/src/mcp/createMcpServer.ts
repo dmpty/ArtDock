@@ -92,7 +92,7 @@ function errText(err: unknown) {
 
 function buildArtboardWebUrl(services: ServiceContainer, artboardId: string): string {
   const host = services.config.host === '0.0.0.0' ? '127.0.0.1' : services.config.host;
-  return `http://${host}:${services.config.port}/?section=artboard&artboardId=${encodeURIComponent(artboardId)}`;
+  return `http://${host}:${services.config.port}/artboards/${encodeURIComponent(artboardId)}`;
 }
 
 export function createArtDockMcpServer(services: ServiceContainer): McpServer {
@@ -605,13 +605,17 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'list_artboards',
-    '列出画板方案（可按 projectId 筛选）',
+    '列出画板方案（可按 projectId 筛选），每个画板均附带独立直达访问链接 webUrl',
     {
       projectId: z.string().optional(),
     },
     async ({ projectId }) => {
       try {
-        return okJson(services.artboards.listArtboards(projectId));
+        const list = services.artboards.listArtboards(projectId).map((ab) => ({
+          ...ab,
+          webUrl: buildArtboardWebUrl(services, ab.id),
+        }));
+        return okJson(list);
       } catch (err) {
         return errText(err);
       }
@@ -659,7 +663,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'update_artboard_settings',
-    '修改画板名称、所属项目、尺寸、背景色或说明',
+    '修改画板名称、所属项目、尺寸、背景色或说明，并返回独立访问链接 webUrl',
     {
       artboardId: z.string().min(1),
       name: z.string().optional(),
@@ -671,7 +675,8 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
     },
     async ({ artboardId, ...patch }) => {
       try {
-        return okJson(services.artboards.updateArtboard(artboardId, { ...patch, actor: 'mcp' }));
+        const updated = services.artboards.updateArtboard(artboardId, { ...patch, actor: 'mcp' });
+        return okJson({ ...updated, webUrl: buildArtboardWebUrl(services, artboardId) });
       } catch (err) {
         return errText(err);
       }
@@ -680,7 +685,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'add_artboard_layers',
-    '向画板批量添加图层（可引用资产库 assetId 摆放美术资源，或添加文字/形状/设计批注），浏览器端会实时刷新并高亮展示供用户确认效果',
+    '向画板批量添加图层（可引用资产库 assetId 摆放美术资源，或添加文字/形状/设计批注），浏览器端会实时刷新并高亮展示，并返回画板独立直达链接 webUrl（AI 完成画板演示后必须在回复中附上该链接）',
     {
       artboardId: z.string().min(1),
       layers: z.array(ArtboardLayerInputSchema).min(1),
@@ -698,7 +703,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'update_artboard_layers',
-    '批量修改画板中已有图层的位置、尺寸、层级、透明度、旋转或文本样式，浏览器实时更新',
+    '批量修改画板中已有图层的位置、尺寸、层级、透明度、旋转或文本样式，浏览器实时更新并返回画板独立直达链接 webUrl（AI 完成演示后必须在回复中附上该链接）',
     {
       artboardId: z.string().min(1),
       updates: z
@@ -712,7 +717,8 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
     },
     async ({ artboardId, updates, summary }) => {
       try {
-        return okJson(services.artboards.updateLayers(artboardId, updates, 'mcp', summary));
+        const updated = services.artboards.updateLayers(artboardId, updates, 'mcp', summary);
+        return okJson({ ...updated, webUrl: buildArtboardWebUrl(services, artboardId) });
       } catch (err) {
         return errText(err);
       }
@@ -721,7 +727,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'remove_artboard_layers',
-    '从画板中移除指定图层',
+    '从画板中移除指定图层并返回画板独立直达链接 webUrl',
     {
       artboardId: z.string().min(1),
       layerIds: z.array(z.string().min(1)).min(1),
@@ -729,7 +735,8 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
     },
     async ({ artboardId, layerIds, summary }) => {
       try {
-        return okJson(services.artboards.removeLayers(artboardId, layerIds, 'mcp', summary));
+        const updated = services.artboards.removeLayers(artboardId, layerIds, 'mcp', summary);
+        return okJson({ ...updated, webUrl: buildArtboardWebUrl(services, artboardId) });
       } catch (err) {
         return errText(err);
       }
@@ -738,7 +745,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'replace_artboard_layers',
-    '用全新的图层列表整体替换画板内容（适合 AI 一次性排版整页 UI 方案并推送预览）',
+    '用全新的图层列表整体替换画板内容（适合 AI 一次性排版整页 UI 方案并推送预览），返回画板独立直达链接 webUrl（AI 完成画板演示后必须在回复中附上该链接）',
     {
       artboardId: z.string().min(1),
       layers: z.array(ArtboardLayerInputSchema),
@@ -760,14 +767,15 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'save_artboard_snapshot',
-    '为画板保存一个命名的历史方案快照，方便对比与回退',
+    '为画板保存一个命名的历史方案快照，方便对比与回退，并返回画板独立直达链接 webUrl',
     {
       artboardId: z.string().min(1),
       label: z.string().min(1).describe('方案快照名称，例如「方案A-扁平风主界面」'),
     },
     async ({ artboardId, label }) => {
       try {
-        return okJson(services.artboards.createSnapshot(artboardId, label, 'mcp'));
+        const snap = services.artboards.createSnapshot(artboardId, label, 'mcp');
+        return okJson({ ...snap, webUrl: buildArtboardWebUrl(services, artboardId) });
       } catch (err) {
         return errText(err);
       }
@@ -791,14 +799,15 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'restore_artboard_snapshot',
-    '将画板恢复到指定的历史方案快照',
+    '将画板恢复到指定的历史方案快照，并返回画板独立直达链接 webUrl',
     {
       artboardId: z.string().min(1),
       snapshotId: z.string().min(1),
     },
     async ({ artboardId, snapshotId }) => {
       try {
-        return okJson(services.artboards.restoreSnapshot(artboardId, snapshotId, 'mcp'));
+        const restored = services.artboards.restoreSnapshot(artboardId, snapshotId, 'mcp');
+        return okJson({ ...restored, webUrl: buildArtboardWebUrl(services, artboardId) });
       } catch (err) {
         return errText(err);
       }

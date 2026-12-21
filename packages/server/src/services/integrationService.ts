@@ -20,9 +20,9 @@ const CODEX_END_MARKER = '# <<< artdock-mcp:end';
 const RULE_START_PREFIX = '<!-- artdock-rule:start';
 const RULE_END_MARKER = '<!-- artdock-rule:end -->';
 
-export const LATEST_RULE_VERSION = '2.0.0';
+export const LATEST_RULE_VERSION = '2.1.0';
 export const LATEST_HOOK_VERSION = '2.0.0';
-const DEFAULT_SKILL_VERSION = '2.0.0';
+const DEFAULT_SKILL_VERSION = '2.1.0';
 
 function toPosixPath(p: string): string {
   return p.replace(/\\/g, '/');

@@ -255,7 +255,22 @@ test('ArtDock Workflow: dedupe, metadata, folder paths, 2x2 showcase, auto-inges
 
     assert.ok(showcase.project);
     assert.equal(showcase.project.name, 'Project001');
-    assert.ok(showcase.webUrl.includes(`artboardId=${showcase.artboard.id}`));
+    assert.ok(showcase.webUrl.endsWith(`/artboards/${showcase.artboard.id}`));
+    const listedBoards = parseMcpText(
+      (await mcpClient.callTool({
+        name: 'list_artboards',
+        arguments: { projectId: showcase.project.id },
+      })) as { content?: Array<{ type: string; text?: string }> }
+    );
+    assert.ok(listedBoards[0].webUrl.endsWith(`/artboards/${showcase.artboard.id}`));
+
+    // Direct SPA artboard URL resolves cleanly with index.html (HTTP 200)
+    const directRes = await app.inject({
+      method: 'GET',
+      url: `/artboards/${showcase.artboard.id}`,
+    });
+    assert.equal(directRes.statusCode, 200);
+    assert.ok(directRes.body.includes('<div id="root">'));
     const assetLayers = showcase.artboard.layers.filter((l: { type: string }) => l.type === 'asset');
     assert.equal(assetLayers.length, 4);
     assert.deepEqual(

@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Box,
   Camera,
+  Check,
   Download,
   Eye,
   EyeOff,
@@ -14,6 +15,7 @@ import {
   History,
   Image as ImageIcon,
   Layers,
+  Link2,
   Lock,
   Music,
   Plus,
@@ -41,6 +43,7 @@ interface ArtboardWorkspaceProps {
   assets: AssetSummary[];
   initialArtboardId?: string | null;
   lastMcpEvent: AppEvent | null;
+  onActiveArtboardChange?: (artboardId: string | null) => void;
   onInspectAsset: (assetId: string) => void;
 }
 
@@ -48,6 +51,7 @@ export function ArtboardWorkspace({
   assets,
   initialArtboardId,
   lastMcpEvent,
+  onActiveArtboardChange,
   onInspectAsset,
 }: ArtboardWorkspaceProps) {
   const [projects, setProjects] = useState<ArtboardProject[]>([]);
@@ -63,6 +67,8 @@ export function ArtboardWorkspace({
   const [zoom, setZoom] = useState(0.55);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [missingBoardNotice, setMissingBoardNotice] = useState<string | null>(null);
   const [highlightIds, setHighlightIds] = useState<string[]>([]);
   const [mcpBanner, setMcpBanner] = useState<string | null>(null);
 
@@ -96,20 +102,48 @@ export function ArtboardWorkspace({
       if (targetId) {
         const found = boards.find((b) => b.id === targetId);
         if (found) {
+          setMissingBoardNotice(null);
           setActiveArtboard(found);
+          onActiveArtboardChange?.(found.id);
           const snaps = await api.listSnapshots(found.id);
           setSnapshots(snaps);
           return;
         }
+        if (preferArtboardId) {
+          setMissingBoardNotice(`未找到指定画板（ID: ${preferArtboardId}），可能已被删除。`);
+        }
       }
-      setActiveArtboard(boards[0] ?? null);
+      const fallback = boards[0] ?? null;
+      setActiveArtboard(fallback);
+      onActiveArtboardChange?.(fallback?.id ?? null);
     },
-    [activeArtboard?.id]
+    [activeArtboard?.id, onActiveArtboardChange]
   );
 
   useEffect(() => {
     loadAll(initialArtboardId ?? undefined).catch(() => {});
   }, [initialArtboardId]);
+
+  useEffect(() => {
+    onActiveArtboardChange?.(activeArtboard?.id ?? null);
+  }, [activeArtboard?.id, onActiveArtboardChange]);
+
+  const handleCopyArtboardLink = async () => {
+    if (!activeArtboard) return;
+    const url = `${window.location.origin}/artboards/${encodeURIComponent(activeArtboard.id)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const input = document.createElement('input');
+      input.value = url;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+    }
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 1800);
+  };
 
   // Live SSE sync when AI MCP creates or edits artboards!
   useEffect(() => {
@@ -789,6 +823,19 @@ export function ArtboardWorkspace({
                 </select>
 
                 <button
+                  onClick={handleCopyArtboardLink}
+                  className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-xs transition ${
+                    copiedLink
+                      ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                      : 'border-slate-700 text-slate-200 hover:bg-slate-800'
+                  }`}
+                  title={`复制当前画板独立直达链接（/artboards/${activeArtboard.id}）`}
+                >
+                  {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
+                  {copiedLink ? '已复制链接' : '复制链接'}
+                </button>
+
+                <button
                   onClick={handleSaveSnapshot}
                   className="flex items-center gap-1 rounded-lg border border-slate-700 px-2 py-1 text-xs text-slate-200 hover:bg-slate-800"
                   title="保存当前方案快照"
@@ -861,6 +908,20 @@ export function ArtboardWorkspace({
                 </button>
               </div>
             </div>
+
+            {/* Missing Artboard Direct-Link Notice */}
+            {missingBoardNotice && (
+              <div className="absolute top-16 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-full border border-amber-500/50 bg-slate-900/95 px-4 py-2 text-xs text-amber-200 shadow-lg backdrop-blur-xl">
+                <span>{missingBoardNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setMissingBoardNotice(null)}
+                  className="ml-1 text-slate-400 hover:text-white"
+                >
+                  ×
+                </button>
+              </div>
+            )}
 
             {/* Live AI MCP Banner */}
             {mcpBanner && (

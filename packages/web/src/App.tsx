@@ -29,8 +29,11 @@ function readInitialRoute(): {
   if (typeof window === 'undefined') {
     return { section: 'library', artboardId: null, assetId: null };
   }
+  const pathMatch = window.location.pathname.match(/^\/artboards\/([^/]+)\/?$/i);
+  const pathArtboardId = pathMatch ? decodeURIComponent(pathMatch[1]) : null;
+
   const params = new URLSearchParams(window.location.search);
-  const artboardId = params.get('artboardId') || params.get('artboard') || null;
+  const artboardId = pathArtboardId || params.get('artboardId') || params.get('artboard') || null;
   const assetId = params.get('assetId') || null;
   const rawSection = params.get('section') as NavSection | null;
   const validSections: NavSection[] = ['library', 'artboard', 'vault', 'integrations', 'trash'];
@@ -114,17 +117,34 @@ export function App() {
     reloadFilteredAssets().catch(() => {});
   }, [reloadFilteredAssets]);
 
-  // Keep URL query params in sync when opening artboards / sections
+  // Keep URL in sync: dedicated /artboards/:id path for artboards, query params for other views
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams();
-    if (section !== 'library') params.set('section', section);
-    if (section === 'artboard' && openArtboardId) params.set('artboardId', openArtboardId);
+    let pathname = '/';
+    if (section === 'artboard' && openArtboardId) {
+      pathname = `/artboards/${encodeURIComponent(openArtboardId)}`;
+    } else if (section !== 'library') {
+      params.set('section', section);
+    }
     if (previewAssetId) params.set('assetId', previewAssetId);
     const qs = params.toString();
-    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
-    window.history.replaceState(null, '', nextUrl);
+    const nextUrl = `${pathname}${qs ? `?${qs}` : ''}`;
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
   }, [section, openArtboardId, previewAssetId]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const route = readInitialRoute();
+      setSection(route.section);
+      setOpenArtboardId(route.artboardId);
+      setPreviewAssetId(route.assetId);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Subscribe to real-time SSE events (including AI MCP changes!)
   useEffect(() => {
@@ -366,6 +386,7 @@ export function App() {
             assets={allAssets}
             initialArtboardId={openArtboardId}
             lastMcpEvent={lastEvent}
+            onActiveArtboardChange={(id) => setOpenArtboardId(id)}
             onInspectAsset={(id) => setPreviewAssetId(id)}
           />
         )}

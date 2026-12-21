@@ -44,7 +44,7 @@ test('ArtDock Integrations: Antigravity plugin & Codex safe install/upgrade/togg
   assert.equal(initialRes.statusCode, 200);
   const initial = initialRes.json();
   assert.equal(initial.clients.length, 2);
-  assert.equal(initial.latestSkillVersion, '2.0.0');
+  assert.equal(initial.latestSkillVersion, '2.1.0');
   assert.equal(initial.clients[0].mcpInstalled, false);
   assert.equal(initial.clients[0].globalRuleInstalled, false);
   assert.equal(initial.clients[1].mcpInstalled, false);
@@ -70,7 +70,7 @@ test('ArtDock Integrations: Antigravity plugin & Codex safe install/upgrade/togg
   assert.equal(agy.mcpInstalled, true);
   assert.equal(agy.mcpTransport, 'stdio');
   assert.equal(agy.skillInstalled, true);
-  assert.equal(agy.installedSkillVersion, '2.0.0');
+  assert.equal(agy.installedSkillVersion, '2.1.0');
   assert.equal(agy.skillOutdated, false);
   assert.equal(agy.globalRuleInstalled, true);
   assert.equal(agy.globalRuleOutdated, false);
@@ -101,7 +101,7 @@ test('ArtDock Integrations: Antigravity plugin & Codex safe install/upgrade/togg
   assert.equal(codex.mcpInstalled, true);
   assert.equal(codex.mcpTransport, 'stdio');
   assert.equal(codex.skillInstalled, true);
-  assert.equal(codex.installedSkillVersion, '2.0.0');
+  assert.equal(codex.installedSkillVersion, '2.1.0');
   assert.equal(codex.skillOutdated, false);
   assert.equal(codex.globalRuleInstalled, true);
   assert.equal(codex.globalRuleOutdated, false);
@@ -114,7 +114,7 @@ test('ArtDock Integrations: Antigravity plugin & Codex safe install/upgrade/togg
 
   const agentsAfterInstall = fs.readFileSync(codexAgentsPath, 'utf8');
   assert.ok(agentsAfterInstall.includes('<!-- CODEGRAPH_START -->'));
-  assert.ok(agentsAfterInstall.includes('<!-- artdock-rule:start v2.0.0 -->'));
+  assert.ok(agentsAfterInstall.includes('<!-- artdock-rule:start v2.1.0 -->'));
 
   const hooksAfterInstall = JSON.parse(fs.readFileSync(codexHooksPath, 'utf8'));
   assert.equal(hooksAfterInstall.hooks.SessionStart.length, 1);
