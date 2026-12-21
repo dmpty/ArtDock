@@ -85,10 +85,10 @@ export function IntegrationsView() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 bg-slate-950/40 px-7 py-5 backdrop-blur">
         <div>
           <div className="flex items-center gap-2.5">
-            <Plug className="h-5 w-5 text-indigo-400" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500/10 ring-1 ring-brand-500/25"><Plug className="h-5 w-5 text-brand-300" /></span>
             <h1 className="text-lg font-semibold text-slate-100">AI 接入中心（MCP & Skill）</h1>
           </div>
           <p className="mt-1 text-xs text-slate-400">
@@ -105,16 +105,16 @@ export function IntegrationsView() {
         </button>
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto p-6">
+      <div className="flex-1 space-y-6 overflow-y-auto px-7 py-6">
         {/* Environment Health Strip */}
         {report && (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
-              <div className="text-[11px] text-slate-500">Node 运行时</div>
+              <div className="text-[13px] text-slate-500">Node 运行时</div>
               <div className="mt-1 font-mono text-sm font-semibold text-slate-100">{report.nodeVersion}</div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
-              <div className="text-[11px] text-slate-500">Stdio MCP 入口</div>
+              <div className="text-[13px] text-slate-500">Stdio MCP 入口</div>
               <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
                 {report.stdioScriptExists ? (
                   <span className="flex items-center gap-1 text-emerald-400">
@@ -128,7 +128,7 @@ export function IntegrationsView() {
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
-              <div className="text-[11px] text-slate-500">配套 Skill 源包</div>
+              <div className="text-[13px] text-slate-500">配套 Skill 源包</div>
               <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
                 {report.skillSourceExists ? (
                   <span className="flex items-center gap-1 text-emerald-400">
@@ -142,7 +142,7 @@ export function IntegrationsView() {
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
-              <div className="text-[11px] text-slate-500">HTTP MCP 端点</div>
+              <div className="text-[13px] text-slate-500">HTTP MCP 端点</div>
               <div className="mt-1 truncate font-mono text-xs text-sky-300" title={report.mcpHttpUrl}>
                 {report.mcpHttpUrl}
               </div>
@@ -164,7 +164,7 @@ export function IntegrationsView() {
                 onClick={() => setTransport('stdio')}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
                   transport === 'stdio'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-brand-600 text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -174,7 +174,7 @@ export function IntegrationsView() {
                 onClick={() => setTransport('http')}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
                   transport === 'http'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-brand-600 text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -187,7 +187,7 @@ export function IntegrationsView() {
             <button
               disabled={busyKey !== null}
               onClick={() => handleInstall(['antigravity', 'codex'], 'install-all')}
-              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow transition hover:bg-indigo-500 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-xs font-medium text-white shadow transition hover:bg-brand-500 disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
               {busyKey === 'install-all'
@@ -223,7 +223,7 @@ export function IntegrationsView() {
             <div
               className={`rounded-xl border px-4 py-2.5 text-xs ${
                 message.type === 'ok'
-                  ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-200'
+                  ? 'border-brand-500/40 bg-brand-500/10 text-brand-200'
                   : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
               }`}
             >
@@ -242,11 +242,11 @@ export function IntegrationsView() {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Cpu className="h-4 w-4 text-indigo-400" />
+                    <Cpu className="h-4 w-4 text-brand-400" />
                     <h2 className="text-sm font-semibold text-slate-100">{client.label}</h2>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                    className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${
                       client.detected
                         ? 'bg-emerald-500/15 text-emerald-300'
                         : 'bg-slate-800 text-slate-400'
@@ -269,7 +269,7 @@ export function IntegrationsView() {
                       <span className="text-slate-500">未安装</span>
                     )}
                   </div>
-                  <div className="truncate font-mono text-[10px] text-slate-500" title={client.mcpPath}>
+                  <div className="truncate font-mono text-[12px] text-slate-500" title={client.mcpPath}>
                     {client.mcpPath}
                   </div>
 
@@ -281,7 +281,7 @@ export function IntegrationsView() {
                       <span className="text-slate-500">未安装</span>
                     )}
                   </div>
-                  <div className="truncate font-mono text-[10px] text-slate-500" title={client.skillPath}>
+                  <div className="truncate font-mono text-[12px] text-slate-500" title={client.skillPath}>
                     {client.skillPath}
                   </div>
                 </div>
@@ -291,7 +291,7 @@ export function IntegrationsView() {
                 <button
                   disabled={busyKey !== null}
                   onClick={() => handleInstall([client.target], `install-${client.target}`)}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600/90 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-600/90 px-3 py-2 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
                 >
                   <Download className="h-3.5 w-3.5" />
                   {busyKey === `install-${client.target}`
@@ -318,7 +318,7 @@ export function IntegrationsView() {
         {/* CLI Cheatsheet */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-200">
-            <Terminal className="h-4 w-4 text-indigo-400" />
+            <Terminal className="h-4 w-4 text-brand-400" />
             命令行一键安装 / 体检（与上方按钮使用同一套逻辑）
           </div>
           <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3.5 font-mono text-xs text-sky-300 leading-relaxed">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import {
   MAJOR_CATEGORIES,
   type AppEvent,
@@ -183,7 +184,7 @@ export function App() {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+    <div className="flex h-screen w-screen overflow-hidden text-slate-100">
       <Sidebar
         section={section}
         onSelectSection={setSection}
@@ -237,7 +238,11 @@ export function App() {
         )}
 
         {toast && (
-          <div className="pointer-events-none fixed right-6 bottom-6 z-50 rounded-xl border border-indigo-500/50 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-indigo-200 shadow-2xl backdrop-blur">
+          <div
+            key={toast}
+            className="animate-toast-in pointer-events-none fixed right-6 bottom-6 z-50 flex max-w-md items-center gap-2.5 rounded-xl border border-brand-500/40 bg-slate-900/90 px-4 py-3 text-xs font-medium text-slate-100 shadow-2xl shadow-black/40 backdrop-blur-xl"
+          >
+            <Sparkles className="h-4 w-4 text-brand-300" />
             {toast}
           </div>
         )}

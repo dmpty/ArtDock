@@ -62,8 +62,8 @@ export function CategoryManagerModal({ onClose, onChanged }: CategoryManagerModa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in bg-slate-950/75 p-4 backdrop-blur-md">
+      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden animate-pop-in rounded-2xl border border-slate-700/60 bg-slate-900 shadow-2xl shadow-black/50">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-100">管理资产细分小类</h2>
           <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -78,7 +78,7 @@ export function CategoryManagerModal({ onClose, onChanged }: CategoryManagerModa
               onClick={() => setActiveMajor(m.id)}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 activeMajor === m.id
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-brand-600 text-white'
                   : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
               }`}
             >
@@ -100,10 +100,10 @@ export function CategoryManagerModal({ onClose, onChanged }: CategoryManagerModa
               <div className="min-w-0 flex-1 pr-3">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-slate-100">{sub.name}</span>
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[12px] text-slate-400">
                     {sub.isBuiltin ? '内置' : '自定义'}
                   </span>
-                  <span className="text-[11px] text-slate-500">{sub.assetCount ?? 0} 个资产</span>
+                  <span className="text-[13px] text-slate-500">{sub.assetCount ?? 0} 个资产</span>
                 </div>
                 {sub.description && <p className="mt-0.5 truncate text-xs text-slate-400">{sub.description}</p>}
               </div>
@@ -137,18 +137,18 @@ export function CategoryManagerModal({ onClose, onChanged }: CategoryManagerModa
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="新增自定义小类名称，如：卡牌边框"
-              className="w-48 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+              className="w-48 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
             />
             <input
               type="text"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               placeholder="用途说明（可选）"
-              className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+              className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
             />
             <button
               onClick={handleAdd}
-              className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+              className="flex items-center gap-1 rounded-lg bg-brand-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-500"
             >
               <Plus className="h-4 w-4" />
               新增小类

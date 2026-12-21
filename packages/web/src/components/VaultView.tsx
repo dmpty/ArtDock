@@ -108,17 +108,17 @@ export function VaultView() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="border-b border-slate-800 px-6 py-4">
+      <div className="border-b border-slate-800/70 bg-slate-950/40 px-7 py-5 backdrop-blur">
         <div className="flex items-center gap-2.5">
-          <KeyRound className="h-5 w-5 text-amber-400" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/10 ring-1 ring-amber-400/25"><KeyRound className="h-5 w-5 text-amber-300" /></span>
           <h1 className="text-lg font-semibold text-slate-100">第三方 API Key / 凭证中心</h1>
         </div>
         <p className="mt-1 text-xs text-slate-400">
-          采用本地 AES-256-GCM 加密存储 Key-Value 鉴权信息，仅供 AI 通过 MCP（<code className="text-indigo-300">list_credentials</code> / <code className="text-indigo-300">get_credential</code>）读取使用，不内置任何第三方服务调用工具。
+          采用本地 AES-256-GCM 加密存储 Key-Value 鉴权信息，仅供 AI 通过 MCP（<code className="text-brand-300">list_credentials</code> / <code className="text-brand-300">get_credential</code>）读取使用，不内置任何第三方服务调用工具。
         </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div className="flex-1 overflow-y-auto px-7 py-6 space-y-6">
         {/* Create Form */}
         <form
           onSubmit={handleCreate}
@@ -131,21 +131,21 @@ export function VaultView() {
               value={keyName}
               onChange={(e) => setKeyName(e.target.value)}
               placeholder="Key 名称，如 MESHY_API_KEY"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
             />
             <input
               type="password"
               value={val}
               onChange={(e) => setVal(e.target.value)}
               placeholder="Value（API Key / Token / Secret）"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
             />
             <input
               type="text"
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
               placeholder="分组名称，如 2D 生图 / 3D 生成"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
             />
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -154,20 +154,20 @@ export function VaultView() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="用途说明（例如：用于 AI 生图或 3D 模型生成服务鉴权）"
-              className="min-w-[240px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+              className="min-w-[240px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
             />
             <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
               <input
                 type="checkbox"
                 checked={mcpVisible}
                 onChange={(e) => setMcpVisible(e.target.checked)}
-                className="accent-indigo-500"
+                className="accent-brand-500"
               />
               允许 AI 通过 MCP 获取
             </label>
             <button
               type="submit"
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+              className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs font-medium text-white hover:bg-brand-500"
             >
               <Plus className="h-4 w-4" />
               保存凭证
@@ -194,13 +194,13 @@ export function VaultView() {
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300">
+                        <span className="rounded bg-slate-800 px-2 py-0.5 text-[12px] text-slate-300">
                           {item.groupName}
                         </span>
                         <span className="font-mono text-sm font-semibold text-amber-300">{item.key}</span>
                         <button
                           onClick={() => toggleMcpVisible(item)}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition ${
+                          className={`rounded-full px-2 py-0.5 text-[12px] font-medium transition ${
                             item.mcpVisible
                               ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
                               : 'bg-slate-800 text-slate-500 hover:bg-slate-700'
@@ -256,7 +256,7 @@ export function VaultView() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-              <Terminal className="h-4 w-4 text-indigo-400" />
+              <Terminal className="h-4 w-4 text-brand-400" />
               AI 客户端 MCP 接入配置（支持 Streamable HTTP 与 Stdio）
             </div>
             <button

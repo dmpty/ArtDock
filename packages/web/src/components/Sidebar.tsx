@@ -15,6 +15,7 @@ import {
   Settings2,
   Trash2,
 } from 'lucide-react';
+import logoMark from '../assets/brand/artdock-mark.png';
 import {
   MAJOR_CATEGORIES,
   type MajorCategory,
@@ -91,44 +92,46 @@ export function Sidebar({
     section === 'library' && !filter.majorCategory && !filter.subcategoryId && !filter.folderId;
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-950/90">
+    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-slate-800/70 bg-slate-950/70 backdrop-blur-xl">
       {/* Brand Header */}
-      <div className="flex items-center gap-2.5 border-b border-slate-800/80 px-4 py-3.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 font-bold text-white shadow-lg shadow-indigo-500/20">
-          A
-        </div>
-        <div>
-          <div className="text-sm font-bold tracking-tight text-slate-100">ArtDock</div>
-          <div className="text-[10px] text-slate-400">本地美术资产与 MCP 画板</div>
+      <div className="flex items-center gap-3 border-b border-slate-800/70 px-4 py-4">
+        <img
+          src={logoMark}
+          alt="ArtDock"
+          className="h-10 w-10 shrink-0 drop-shadow-[0_6px_16px_rgba(109,69,239,0.45)]"
+        />
+        <div className="min-w-0">
+          <div className="text-brand-gradient text-lg leading-tight font-bold tracking-wide">ArtDock</div>
+          <div className="truncate text-[12px] text-slate-400">本地美术资产 · AI 画板工作台</div>
         </div>
       </div>
 
       {/* Primary Navigation */}
-      <div className="space-y-1 border-b border-slate-800/80 p-2.5">
+      <div className="space-y-1 border-b border-slate-800/70 p-3">
         <button
           onClick={() => {
             onSelectSection('library');
             onSelectFilter({});
           }}
-          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition ${
+          className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${
             isAllAssets
-              ? 'bg-indigo-600 text-white'
-              : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              ? 'bg-gradient-to-r from-brand-600/35 to-brand-600/5 text-white ring-1 ring-brand-500/30 ring-inset'
+              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
           }`}
         >
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-3">
             <LayoutGrid className="h-4 w-4" />
             全部美术资产
           </span>
-          <span className="rounded-full bg-black/20 px-1.5 py-0.5 text-[10px]">{totalAssetCount}</span>
+          <span className="min-w-6 rounded-full bg-slate-800/80 px-2 py-0.5 text-center text-[12px] text-slate-300 tabular-nums">{totalAssetCount}</span>
         </button>
 
         <button
           onClick={() => onSelectSection('artboard')}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${
             section === 'artboard'
-              ? 'bg-indigo-600 text-white'
-              : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              ? 'bg-gradient-to-r from-brand-600/35 to-brand-600/5 text-white ring-1 ring-brand-500/30 ring-inset'
+              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
           }`}
         >
           <Palette className="h-4 w-4" />
@@ -137,10 +140,10 @@ export function Sidebar({
 
         <button
           onClick={() => onSelectSection('vault')}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${
             section === 'vault'
-              ? 'bg-indigo-600 text-white'
-              : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              ? 'bg-gradient-to-r from-brand-600/35 to-brand-600/5 text-white ring-1 ring-brand-500/30 ring-inset'
+              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
           }`}
         >
           <KeyRound className="h-4 w-4" />
@@ -149,10 +152,10 @@ export function Sidebar({
 
         <button
           onClick={() => onSelectSection('integrations')}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${
             section === 'integrations'
-              ? 'bg-indigo-600 text-white'
-              : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              ? 'bg-gradient-to-r from-brand-600/35 to-brand-600/5 text-white ring-1 ring-brand-500/30 ring-inset'
+              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
           }`}
         >
           <Plug className="h-4 w-4" />
@@ -161,18 +164,18 @@ export function Sidebar({
 
         <button
           onClick={() => onSelectSection('trash')}
-          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition ${
+          className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${
             section === 'trash'
-              ? 'bg-rose-600/85 text-white'
-              : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+              ? 'bg-gradient-to-r from-rose-600/30 to-rose-600/5 text-rose-50 ring-1 ring-rose-500/30 ring-inset'
+              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
           }`}
         >
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-3">
             <Trash2 className="h-4 w-4" />
             回收站
           </span>
           {trashCount > 0 && (
-            <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">
+            <span className="min-w-6 rounded-full bg-rose-500/20 px-2 py-0.5 text-center text-[12px] text-rose-200 tabular-nums">
               {trashCount}
             </span>
           )}
@@ -180,16 +183,16 @@ export function Sidebar({
       </div>
 
       {/* Scrollable Categories & Virtual Folders */}
-      <div className="flex-1 space-y-5 overflow-y-auto p-3">
+      <div className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {/* Categories Tree */}
         <div>
-          <div className="mb-1.5 flex items-center justify-between px-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="mb-2 flex items-center justify-between px-2">
+            <span className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
               资产分类
             </span>
             <button
               onClick={onOpenCategoryManager}
-              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] text-slate-400 hover:bg-slate-800 hover:text-slate-200"
               title="管理自定义小类"
             >
               <Settings2 className="h-3 w-3" />
@@ -214,8 +217,8 @@ export function Sidebar({
                   <div
                     className={`flex items-center rounded-lg pr-2 transition ${
                       isMajorActive
-                        ? 'bg-indigo-500/20 text-indigo-300'
-                        : 'text-slate-300 hover:bg-slate-900'
+                        ? 'bg-brand-500/15 text-brand-200'
+                        : 'text-slate-300 hover:bg-slate-800/50'
                     }`}
                   >
                     <button
@@ -233,18 +236,18 @@ export function Sidebar({
                         onSelectSection('library');
                         onSelectFilter({ majorCategory: major.id });
                       }}
-                      className="flex flex-1 items-center justify-between py-1.5 text-left text-xs font-medium"
+                      className="flex flex-1 items-center justify-between py-2 text-left text-xs font-medium"
                     >
                       <span className="flex items-center gap-2">
-                        <Icon className="h-3.5 w-3.5 opacity-80" />
+                        <Icon className="h-4 w-4 opacity-80" />
                         {major.name}
                       </span>
-                      <span className="text-[10px] text-slate-500">{majorCount}</span>
+                      <span className="text-[12px] text-slate-500">{majorCount}</span>
                     </button>
                   </div>
 
                   {expanded && (
-                    <div className="mt-0.5 ml-5 space-y-0.5 border-l border-slate-800 pl-2">
+                    <div className="mt-0.5 mb-1 ml-[1.15rem] space-y-0.5 border-l border-slate-800/80 pl-2.5">
                       {subs.map((sub) => {
                         const active = section === 'library' && filter.subcategoryId === sub.id;
                         return (
@@ -257,15 +260,15 @@ export function Sidebar({
                                 subcategoryId: sub.id,
                               });
                             }}
-                            className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs transition ${
+                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
                               active
-                                ? 'bg-indigo-600/25 font-medium text-indigo-200'
-                                : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                                ? 'bg-brand-500/15 font-medium text-brand-100'
+                                : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
                             }`}
                           >
                             <span className="truncate">{sub.name}</span>
                             {(sub.assetCount ?? 0) > 0 && (
-                              <span className="ml-2 text-[10px] text-slate-500">{sub.assetCount}</span>
+                              <span className="ml-2 text-[12px] text-slate-500">{sub.assetCount}</span>
                             )}
                           </button>
                         );
@@ -280,13 +283,13 @@ export function Sidebar({
 
         {/* Custom Virtual Folders */}
         <div>
-          <div className="mb-1.5 flex items-center justify-between px-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="mb-2 flex items-center justify-between px-2">
+            <span className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
               虚拟文件夹（不改原文件）
             </span>
             <button
               onClick={() => setCreatingFolder((v) => !v)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-indigo-300"
+              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-brand-300"
               title="新建虚拟文件夹"
             >
               <FolderPlus className="h-3.5 w-3.5" />
@@ -294,7 +297,7 @@ export function Sidebar({
           </div>
 
           {creatingFolder && (
-            <div className="mb-2 space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-2.5">
+            <div className="animate-pop-in mb-2 space-y-2.5 rounded-xl border border-slate-700/70 bg-slate-900/90 p-3 shadow-lg shadow-black/20">
               <input
                 autoFocus
                 type="text"
@@ -304,7 +307,7 @@ export function Sidebar({
                   if (e.key === 'Enter') submitNewFolder();
                 }}
                 placeholder="输入文件夹名称..."
-                className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
               />
               <div className="flex items-center justify-between">
                 <div className="flex gap-1">
@@ -313,7 +316,7 @@ export function Sidebar({
                       key={c}
                       type="button"
                       onClick={() => setNewFolderColor(c)}
-                      className={`h-4 w-4 rounded-full border-2 ${
+                      className={`h-5 w-5 rounded-full border-2 transition hover:scale-110 ${
                         newFolderColor === c ? 'border-white' : 'border-transparent'
                       }`}
                       style={{ backgroundColor: c }}
@@ -322,7 +325,7 @@ export function Sidebar({
                 </div>
                 <button
                   onClick={submitNewFolder}
-                  className="rounded bg-indigo-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-indigo-500"
+                  className="rounded-lg bg-brand-600 px-3 py-1 text-[13px] font-medium text-white hover:bg-brand-500"
                 >
                   创建
                 </button>
@@ -331,7 +334,7 @@ export function Sidebar({
           )}
 
           {folders.length === 0 ? (
-            <div className="px-2 py-1.5 text-[11px] text-slate-600">
+            <div className="rounded-xl border border-dashed border-slate-800 px-3 py-3 text-[13px] leading-relaxed text-slate-500">
               暂无文件夹，可点击右上角新建或在资产卡片上右键「添加到文件夹」
             </div>
           ) : (
@@ -341,10 +344,10 @@ export function Sidebar({
                 return (
                   <div
                     key={folder.id}
-                    className={`group flex items-center justify-between rounded-lg px-2 py-1.5 text-xs transition ${
+                    className={`group flex items-center justify-between rounded-lg px-2.5 py-2 text-xs transition ${
                       active
-                        ? 'bg-indigo-600/25 text-indigo-200'
-                        : 'text-slate-300 hover:bg-slate-900'
+                        ? 'bg-brand-500/15 text-brand-100'
+                        : 'text-slate-300 hover:bg-slate-800/50'
                     }`}
                   >
                     <button
@@ -354,11 +357,11 @@ export function Sidebar({
                       }}
                       className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     >
-                      <Folder className="h-3.5 w-3.5 shrink-0" style={{ color: folder.color }} />
+                      <Folder className="h-4 w-4 shrink-0" style={{ color: folder.color, fill: `${folder.color}33` }} />
                       <span className="truncate">{folder.name}</span>
                     </button>
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-slate-500">{folder.assetCount}</span>
+                      <span className="text-[12px] text-slate-500">{folder.assetCount}</span>
                       <button
                         onClick={() => onDeleteFolder(folder)}
                         className="hidden rounded p-0.5 text-slate-500 hover:text-rose-400 group-hover:block"

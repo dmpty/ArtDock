@@ -27,7 +27,7 @@ export function TrashView({ trashedAssets, onRefresh }: TrashViewProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+      <div className="flex items-center justify-between border-b border-slate-800/70 bg-slate-950/40 px-7 py-5 backdrop-blur">
         <div>
           <h1 className="text-lg font-semibold text-slate-100">回收站</h1>
           <p className="mt-0.5 text-xs text-slate-400">
@@ -45,7 +45,7 @@ export function TrashView({ trashedAssets, onRefresh }: TrashViewProps) {
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto px-7 py-6">
         {trashedAssets.length === 0 ? (
           <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 text-slate-500">
             <Trash2 className="mb-2 h-8 w-8 opacity-40" />
@@ -60,13 +60,13 @@ export function TrashView({ trashedAssets, onRefresh }: TrashViewProps) {
               >
                 <div className="min-w-0 flex-1 pr-4">
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-300">
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[12px] font-semibold uppercase text-slate-300">
                       {a.majorCategory}
                     </span>
                     <span className="truncate text-sm font-medium text-slate-100">{a.displayName}</span>
                     <span className="text-xs text-slate-500">({a.originalFilename})</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-3 text-[11px] text-slate-500">
+                  <div className="mt-1 flex items-center gap-3 text-[13px] text-slate-500">
                     <span>{formatBytes(a.fileSize)}</span>
                     <span>{a.storageMode === 'managed' ? '托管副本' : '外部路径引用'}</span>
                     {a.trashedAt && <span>删除时间：{new Date(a.trashedAt).toLocaleString()}</span>}

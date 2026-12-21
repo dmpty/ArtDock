@@ -91,8 +91,8 @@ export function ImportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in bg-slate-950/75 p-4 backdrop-blur-md">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden animate-pop-in rounded-2xl border border-slate-700/60 bg-slate-900 shadow-2xl shadow-black/50">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-100">导入本地美术资产</h2>
           <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -105,7 +105,7 @@ export function ImportModal({
             onClick={() => setTab('upload')}
             className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
               tab === 'upload'
-                ? 'border-indigo-500 text-indigo-400'
+                ? 'border-brand-500 text-brand-400'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -116,7 +116,7 @@ export function ImportModal({
             onClick={() => setTab('local')}
             className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
               tab === 'local'
-                ? 'border-indigo-500 text-indigo-400'
+                ? 'border-brand-500 text-brand-400'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -127,8 +127,8 @@ export function ImportModal({
 
         <div className="space-y-4 overflow-y-auto p-5">
           {tab === 'upload' ? (
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/60 p-6 text-center transition hover:border-indigo-500/70">
-              <Upload className="mb-2 h-8 w-8 text-indigo-400" />
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/60 p-6 text-center transition hover:border-brand-500/70">
+              <Upload className="mb-2 h-8 w-8 text-brand-400" />
               <p className="text-sm font-medium text-slate-200">点击选择文件，支持多选（2D / 3D / 视频 / 音频）</p>
               <p className="mt-1 text-xs text-slate-400">
                 文件将安全复制到 ArtDock 本地托管库中，不修改原文件
@@ -144,7 +144,7 @@ export function ImportModal({
                   {files.map((f, idx) => (
                     <span
                       key={idx}
-                      className="rounded-md bg-indigo-500/20 px-2 py-0.5 text-xs text-indigo-200"
+                      className="rounded-md bg-brand-500/20 px-2 py-0.5 text-xs text-brand-200"
                     >
                       {f.name}
                     </span>
@@ -163,7 +163,7 @@ export function ImportModal({
                   value={localPathsText}
                   onChange={(e) => setLocalPathsText(e.target.value)}
                   placeholder={`E:\\Assets\\Icons\\sword_fire.png\nE:\\Assets\\Models\\knight.glb`}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-brand-500 focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -172,14 +172,14 @@ export function ImportModal({
                   onClick={() => setStorageMode('managed')}
                   className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                     storageMode === 'managed'
-                      ? 'border-indigo-500 bg-indigo-500/10'
+                      ? 'border-brand-500 bg-brand-500/10'
                       : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
                   }`}
                 >
-                  <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" />
+                  <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
                   <div>
                     <div className="text-xs font-semibold text-slate-100">托管复制（推荐）</div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">
+                    <div className="mt-0.5 text-[13px] text-slate-400">
                       复制到 ArtDock 资产库目录，回收站与引用完全稳定
                     </div>
                   </div>
@@ -189,14 +189,14 @@ export function ImportModal({
                   onClick={() => setStorageMode('linked')}
                   className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                     storageMode === 'linked'
-                      ? 'border-indigo-500 bg-indigo-500/10'
+                      ? 'border-brand-500 bg-brand-500/10'
                       : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
                   }`}
                 >
                   <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                   <div>
                     <div className="text-xs font-semibold text-slate-100">外部路径链接（不复制）</div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">
+                    <div className="mt-0.5 text-[13px] text-slate-400">
                       仅记录磁盘原路径，节省空间，不改动原文件
                     </div>
                   </div>
@@ -214,7 +214,7 @@ export function ImportModal({
                   setMajorCategory(e.target.value as MajorCategory | '');
                   setSubcategoryId('');
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-brand-500 focus:outline-none"
               >
                 <option value="">自动识别</option>
                 {MAJOR_CATEGORIES.map((m) => (
@@ -229,7 +229,7 @@ export function ImportModal({
               <select
                 value={subcategoryId}
                 onChange={(e) => setSubcategoryId(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-brand-500 focus:outline-none"
               >
                 <option value="">自动默认小类</option>
                 {visibleSubs.map((s) => (
@@ -248,7 +248,7 @@ export function ImportModal({
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="例如：主界面, 赛博朋克, 技能图标"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-brand-500 focus:outline-none"
             />
           </div>
 
@@ -268,7 +268,7 @@ export function ImportModal({
                       onClick={() => toggleFolder(f.id)}
                       className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${
                         active
-                          ? 'border-indigo-400 bg-indigo-500/20 text-indigo-200'
+                          ? 'border-brand-400 bg-brand-500/20 text-brand-200'
                           : 'border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-600'
                       }`}
                     >
@@ -298,7 +298,7 @@ export function ImportModal({
           <button
             disabled={submitting}
             onClick={handleSubmit}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-500 disabled:opacity-50"
           >
             {submitting ? '导入中...' : '开始导入'}
           </button>

@@ -75,7 +75,7 @@ export function AudioWaveform({ url, title }: AudioWaveformProps) {
       const x = idx * barW + 1;
       const y = (h - barH) / 2;
       const played = idx / peaks.length <= progress;
-      ctx.fillStyle = played ? '#818cf8' : '#334155';
+      ctx.fillStyle = played ? '#9578ff' : '#37334f';
       ctx.beginPath();
       ctx.roundRect(x, y, Math.max(2, barW - 2.5), barH, 2);
       ctx.fill();
@@ -106,7 +106,7 @@ export function AudioWaveform({ url, title }: AudioWaveformProps) {
     <div className="flex h-full w-full flex-col items-center justify-center bg-slate-950 p-8">
       <div className="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl">
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-400">
             <Music className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">
@@ -129,14 +129,14 @@ export function AudioWaveform({ url, title }: AudioWaveformProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={togglePlay}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white transition hover:bg-indigo-500"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 text-white transition hover:bg-brand-500"
             >
               {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 pl-0.5" />}
             </button>
             <button
               onClick={() => setLoop((v) => !v)}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs transition ${
-                loop ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:bg-slate-800'
+                loop ? 'bg-brand-500/20 text-brand-300' : 'text-slate-400 hover:bg-slate-800'
               }`}
             >
               <Repeat className="h-3.5 w-3.5" />
@@ -157,7 +157,7 @@ export function AudioWaveform({ url, title }: AudioWaveformProps) {
                 setVolume(v);
                 if (audioRef.current) audioRef.current.volume = v;
               }}
-              className="w-24 accent-indigo-500"
+              className="w-24 accent-brand-500"
             />
           </div>
         </div>

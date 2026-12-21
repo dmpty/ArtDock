@@ -106,7 +106,7 @@ export function AssetPreviewModal({
 
   if (!detail) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm">
+      <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in bg-slate-950/80 backdrop-blur-md">
         <div className="rounded-xl border border-slate-800 bg-slate-900 px-6 py-4 text-sm text-slate-300">
           正在加载资产详情...
         </div>
@@ -172,19 +172,19 @@ export function AssetPreviewModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="flex h-[90vh] w-full max-w-6xl overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in bg-slate-950/80 p-4 backdrop-blur-md">
+      <div className="flex h-[90vh] w-full max-w-7xl overflow-hidden animate-pop-in rounded-2xl border border-slate-700/60 bg-slate-900 shadow-2xl shadow-black/50">
         {/* Left: Preview Stage */}
-        <div className="relative flex min-w-0 flex-1 flex-col border-r border-slate-800 bg-slate-950">
-          <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-4 py-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[11px] font-semibold uppercase text-indigo-300">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden border-r border-slate-800 bg-slate-950">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-800/80 bg-slate-900/70 px-4 py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="shrink-0 rounded-md bg-brand-500/20 px-2 py-0.5 text-[13px] font-semibold text-brand-200 uppercase ring-1 ring-brand-500/25">
                 {detail.majorCategory}
               </span>
               <span className="truncate text-sm font-semibold text-slate-100">{detail.displayName}</span>
-              <span className="text-xs text-slate-500">({detail.originalFilename})</span>
+              <span className="hidden truncate text-xs text-slate-500 2xl:inline">({detail.originalFilename})</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {detail.majorCategory === '2d' && (
                 <>
                   <button
@@ -196,7 +196,7 @@ export function AssetPreviewModal({
                   </button>
                   <button
                     onClick={() => setZoom(1)}
-                    className="rounded px-1.5 py-0.5 text-xs text-slate-300 hover:bg-slate-800"
+                    className="min-w-14 rounded-md px-1.5 py-0.5 text-center text-xs text-slate-300 tabular-nums hover:bg-slate-800"
                   >
                     {Math.round(zoom * 100)}%
                   </button>
@@ -221,7 +221,7 @@ export function AssetPreviewModal({
               )}
               <button
                 onClick={() => onExport(detail)}
-                className="flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 py-1 text-xs whitespace-nowrap text-slate-200 hover:border-slate-600 hover:bg-slate-800"
               >
                 <Download className="h-3.5 w-3.5" />
                 另存为
@@ -280,7 +280,7 @@ export function AssetPreviewModal({
                       key={sp}
                       onClick={() => setVideoSpeed(sp)}
                       className={`rounded px-2 py-0.5 ${
-                        videoSpeed === sp ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'
+                        videoSpeed === sp ? 'bg-brand-600 text-white' : 'bg-slate-800 text-slate-300'
                       }`}
                     >
                       {sp}x
@@ -295,8 +295,8 @@ export function AssetPreviewModal({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 bg-slate-900/70 px-4 py-2 text-[11px] text-slate-400">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 bg-slate-900/70 px-4 py-2.5 text-[13px] text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap">
               <span>格式：{detail.ext.toUpperCase()}</span>
               <span>大小：{formatBytes(detail.fileSize)}</span>
               {detail.width && detail.height && (
@@ -308,14 +308,14 @@ export function AssetPreviewModal({
                 存储：{detail.storageMode === 'managed' ? '本地托管副本' : '外部路径引用'}
               </span>
             </div>
-            <span className="max-w-xs truncate font-mono text-[10px] text-slate-500" title={detail.filePath}>
+            <span className="max-w-xs truncate font-mono text-[12px] text-slate-500" title={detail.filePath}>
               {detail.filePath}
             </span>
           </div>
         </div>
 
         {/* Right: Logical Metadata, Lineage & Copyright Inspector */}
-        <div className="flex w-[400px] shrink-0 flex-col bg-slate-900">
+        <div className="flex w-[440px] max-w-[60%] shrink-0 flex-col bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
             <div className="flex gap-1">
               {[
@@ -330,7 +330,7 @@ export function AssetPreviewModal({
                     onClick={() => setTab(item.id as typeof tab)}
                     className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                       tab === item.id
-                        ? 'bg-indigo-600/20 text-indigo-300'
+                        ? 'bg-brand-600/20 text-brand-300'
                         : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                     }`}
                   >
@@ -346,7 +346,7 @@ export function AssetPreviewModal({
           </div>
 
           <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
-            <div className="rounded-lg border border-indigo-500/25 bg-indigo-500/10 px-3 py-2 text-[11px] text-indigo-200">
+            <div className="rounded-lg border border-brand-500/25 bg-brand-500/10 px-3 py-2 text-[13px] text-brand-200">
               此面板所有修改仅作用于 ArtDock 应用内元数据，绝不更改本地文件名或破坏既有引用。
             </div>
 
@@ -358,7 +358,7 @@ export function AssetPreviewModal({
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-brand-500 focus:outline-none"
                   />
                 </div>
 
@@ -405,7 +405,7 @@ export function AssetPreviewModal({
                     value={tagsInput}
                     onChange={(e) => setTagsInput(e.target.value)}
                     placeholder="火系, 图标, UI改版"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
                   />
                 </div>
 
@@ -494,7 +494,7 @@ export function AssetPreviewModal({
                         rows={3}
                         value={provenance.prompt ?? ''}
                         onChange={(e) => setProvenance({ ...provenance, prompt: e.target.value })}
-                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -503,7 +503,7 @@ export function AssetPreviewModal({
                         rows={2}
                         value={provenance.negativePrompt ?? ''}
                         onChange={(e) => setProvenance({ ...provenance, negativePrompt: e.target.value })}
-                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 focus:border-brand-500 focus:outline-none"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -568,11 +568,11 @@ export function AssetPreviewModal({
                         >
                           <button
                             onClick={() => onSelectAsset(u.id)}
-                            className="truncate text-left text-indigo-300 hover:underline"
+                            className="truncate text-left text-brand-300 hover:underline"
                           >
                             {u.displayName}
                             {u.relationNote && (
-                              <span className="ml-1.5 text-[10px] text-slate-500">({u.relationNote})</span>
+                              <span className="ml-1.5 text-[12px] text-slate-500">({u.relationNote})</span>
                             )}
                           </button>
                           <button
@@ -613,7 +613,7 @@ export function AssetPreviewModal({
                           type="button"
                           onClick={handleAddUpstreamRef}
                           disabled={!refCandidateId}
-                          className="flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs text-white hover:bg-indigo-500 disabled:opacity-40"
+                          className="flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-xs text-white hover:bg-brand-500 disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           关联
@@ -642,7 +642,7 @@ export function AssetPreviewModal({
                           <span className="truncate">
                             {d.displayName}
                             {d.relationNote && (
-                              <span className="ml-1.5 text-[10px] text-slate-500">({d.relationNote})</span>
+                              <span className="ml-1.5 text-[12px] text-slate-500">({d.relationNote})</span>
                             )}
                           </span>
                           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -692,7 +692,7 @@ export function AssetPreviewModal({
                       type="checkbox"
                       checked={Boolean(copyright.commercialUse)}
                       onChange={(e) => setCopyright({ ...copyright, commercialUse: e.target.checked })}
-                      className="accent-indigo-500"
+                      className="accent-brand-500"
                     />
                     允许商业使用
                   </label>
@@ -703,7 +703,7 @@ export function AssetPreviewModal({
                       onChange={(e) =>
                         setCopyright({ ...copyright, attributionRequired: e.target.checked })
                       }
-                      className="accent-indigo-500"
+                      className="accent-brand-500"
                     />
                     需要署名
                   </label>
@@ -735,7 +735,7 @@ export function AssetPreviewModal({
             <button
               disabled={saving}
               onClick={handleSave}
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-brand-500 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? '保存中...' : '保存属性'}

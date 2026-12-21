@@ -90,7 +90,7 @@ export function ContextMenu({
         }}
         className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-slate-800"
       >
-        <Eye className="h-4 w-4 text-indigo-400" />
+        <Eye className="h-4 w-4 text-brand-400" />
         预览与编辑属性
       </button>
 
@@ -119,7 +119,7 @@ export function ContextMenu({
               openSubLeft ? 'right-full mr-1' : 'left-full ml-1'
             }`}
           >
-            <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
+            <div className="px-2 py-1 text-[12px] font-medium uppercase tracking-wider text-slate-500">
               虚拟文件夹（可多选，不动原文件）
             </div>
             <div className="max-h-52 overflow-y-auto">
@@ -160,11 +160,11 @@ export function ContextMenu({
                       if (e.key === 'Enter') handleCreateSubmit();
                     }}
                     placeholder="输入新文件夹名..."
-                    className="min-w-0 flex-1 rounded-md border border-indigo-500 bg-slate-950 px-2 py-1 text-xs text-slate-100 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-md border border-brand-500 bg-slate-950 px-2 py-1 text-xs text-slate-100 focus:outline-none"
                   />
                   <button
                     onClick={handleCreateSubmit}
-                    className="rounded-md bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-500"
+                    className="rounded-md bg-brand-600 px-2 py-1 text-xs font-medium text-white hover:bg-brand-500"
                   >
                     确定
                   </button>
@@ -172,7 +172,7 @@ export function ContextMenu({
               ) : (
                 <button
                   onClick={() => setCreating(true)}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-indigo-300 hover:bg-indigo-500/15"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-brand-300 hover:bg-brand-500/15"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   新建文件夹并添加...

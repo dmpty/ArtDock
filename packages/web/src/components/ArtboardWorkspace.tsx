@@ -439,7 +439,7 @@ export function ArtboardWorkspace({
           <button
             onClick={() => setLeftTab('boards')}
             className={`flex-1 rounded-lg py-1.5 text-xs font-medium transition ${
-              leftTab === 'boards' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              leftTab === 'boards' ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             项目与画板
@@ -447,7 +447,7 @@ export function ArtboardWorkspace({
           <button
             onClick={() => setLeftTab('assets')}
             className={`flex-1 rounded-lg py-1.5 text-xs font-medium transition ${
-              leftTab === 'assets' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              leftTab === 'assets' ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             调用资产库
@@ -459,12 +459,12 @@ export function ArtboardWorkspace({
             {/* Project Folders */}
             <div className="border-b border-slate-800 p-3">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">
                   项目文件夹
                 </span>
                 <button
                   onClick={() => setAddingProject((v) => !v)}
-                  className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-indigo-300"
+                  className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-brand-300"
                   title="新建项目文件夹"
                 >
                   <FolderPlus className="h-3.5 w-3.5" />
@@ -486,7 +486,7 @@ export function ArtboardWorkspace({
                   />
                   <button
                     onClick={handleCreateProject}
-                    className="rounded bg-indigo-600 px-2 py-1 text-xs text-white"
+                    className="rounded bg-brand-600 px-2 py-1 text-xs text-white"
                   >
                     加
                   </button>
@@ -498,19 +498,19 @@ export function ArtboardWorkspace({
                   onClick={() => setSelectedProjectId('ALL')}
                   className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 ${
                     selectedProjectId === 'ALL'
-                      ? 'bg-indigo-500/20 text-indigo-200'
+                      ? 'bg-brand-500/20 text-brand-200'
                       : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
                   <span>全部画板</span>
-                  <span className="text-[10px] text-slate-500">{artboards.length}</span>
+                  <span className="text-[12px] text-slate-500">{artboards.length}</span>
                 </button>
                 {projects.map((p) => (
                   <div
                     key={p.id}
                     className={`group flex items-center justify-between rounded-lg px-2 py-1.5 ${
                       selectedProjectId === p.id
-                        ? 'bg-indigo-500/20 text-indigo-200'
+                        ? 'bg-brand-500/20 text-brand-200'
                         : 'text-slate-300 hover:bg-slate-800'
                     }`}
                   >
@@ -521,7 +521,7 @@ export function ArtboardWorkspace({
                       <Folder className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       <span className="truncate">{p.name}</span>
                     </button>
-                    <span className="text-[10px] text-slate-500">{p.artboardCount}</span>
+                    <span className="text-[12px] text-slate-500">{p.artboardCount}</span>
                     <button
                       onClick={() => handleDeleteProject(p)}
                       className="ml-1 hidden text-slate-500 hover:text-rose-400 group-hover:block"
@@ -536,12 +536,12 @@ export function ArtboardWorkspace({
             {/* Artboard List */}
             <div className="flex flex-1 flex-col overflow-hidden p-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">
                   画板方案 ({visibleBoards.length})
                 </span>
                 <button
                   onClick={() => setAddingBoard((v) => !v)}
-                  className="flex items-center gap-1 rounded bg-indigo-600/20 px-2 py-0.5 text-[11px] text-indigo-300 hover:bg-indigo-600/30"
+                  className="flex items-center gap-1 rounded bg-brand-600/20 px-2 py-0.5 text-[13px] text-brand-300 hover:bg-brand-600/30"
                 >
                   <Plus className="h-3 w-3" />
                   新建
@@ -561,7 +561,7 @@ export function ArtboardWorkspace({
                   <select
                     value={newBoardPreset}
                     onChange={(e) => setNewBoardPreset(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200"
+                    className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[13px] text-slate-200"
                   >
                     {ARTBOARD_PRESETS.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -571,7 +571,7 @@ export function ArtboardWorkspace({
                   </select>
                   <button
                     onClick={handleCreateBoard}
-                    className="w-full rounded bg-indigo-600 py-1 text-xs font-medium text-white hover:bg-indigo-500"
+                    className="w-full rounded bg-brand-600 py-1 text-xs font-medium text-white hover:bg-brand-500"
                   >
                     创建画板
                   </button>
@@ -591,7 +591,7 @@ export function ArtboardWorkspace({
                         key={board.id}
                         className={`group flex items-center justify-between rounded-xl border px-2.5 py-2 text-xs transition ${
                           active
-                            ? 'border-indigo-500/70 bg-indigo-500/15 text-white'
+                            ? 'border-brand-500/70 bg-brand-500/15 text-white'
                             : 'border-transparent bg-slate-950/50 text-slate-300 hover:bg-slate-800/70'
                         }`}
                       >
@@ -605,7 +605,7 @@ export function ArtboardWorkspace({
                           className="min-w-0 flex-1 text-left"
                         >
                           <div className="truncate font-medium">{board.name}</div>
-                          <div className="mt-0.5 text-[10px] text-slate-500">
+                          <div className="mt-0.5 text-[12px] text-slate-500">
                             {board.width}×{board.height} · {board.layers.length} 图层
                           </div>
                         </button>
@@ -639,7 +639,7 @@ export function ArtboardWorkspace({
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData('artdock/asset-id', a.id)}
                   onClick={() => handleAddAssetLayer(a)}
-                  className="flex cursor-grab flex-col overflow-hidden rounded-lg border border-slate-800 bg-slate-950 transition hover:border-indigo-500"
+                  className="flex cursor-grab flex-col overflow-hidden rounded-lg border border-slate-800 bg-slate-950 transition hover:border-brand-500"
                   title="点击或拖拽到画板中"
                 >
                   <div className="flex aspect-square items-center justify-center bg-slate-900/80 p-1">
@@ -650,14 +650,14 @@ export function ArtboardWorkspace({
                         className="max-h-full max-w-full object-contain"
                       />
                     ) : a.majorCategory === '3d' ? (
-                      <Box className="h-6 w-6 text-indigo-400" />
+                      <Box className="h-6 w-6 text-brand-400" />
                     ) : a.majorCategory === 'video' ? (
                       <Film className="h-6 w-6 text-sky-400" />
                     ) : (
                       <Music className="h-6 w-6 text-emerald-400" />
                     )}
                   </div>
-                  <div className="truncate px-1.5 py-1 text-[10px] text-slate-300">{a.displayName}</div>
+                  <div className="truncate px-1.5 py-1 text-[12px] text-slate-300">{a.displayName}</div>
                 </div>
               ))}
             </div>
@@ -670,13 +670,13 @@ export function ArtboardWorkspace({
         {activeArtboard ? (
           <>
             {/* Top Canvas Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/80 px-4 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/80 px-4 py-2.5 backdrop-blur [&_button]:shrink-0 [&_button]:whitespace-nowrap">
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={activeArtboard.name}
                   onChange={(e) => mutateLocalBoard((b) => ({ ...b, name: e.target.value }))}
-                  className="w-44 rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-slate-100 hover:border-slate-700 focus:border-indigo-500 focus:bg-slate-950 focus:outline-none"
+                  className="w-44 rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-slate-100 hover:border-slate-700 focus:border-brand-500 focus:bg-slate-950 focus:outline-none"
                 />
                 <select
                   value={activeArtboard.projectId ?? ''}
@@ -692,7 +692,7 @@ export function ArtboardWorkspace({
                     </option>
                   ))}
                 </select>
-                <span className="rounded bg-slate-800 px-2 py-1 font-mono text-[11px] text-slate-400">
+                <span className="rounded bg-slate-800 px-2 py-1 font-mono text-[13px] text-slate-400">
                   {activeArtboard.width}×{activeArtboard.height}
                 </span>
                 <input
@@ -706,7 +706,7 @@ export function ArtboardWorkspace({
                 />
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   onClick={() =>
                     addLayerToBoard({
@@ -769,7 +769,7 @@ export function ArtboardWorkspace({
                 <button
                   onClick={() => setShowGrid((v) => !v)}
                   className={`rounded-lg p-1.5 ${
-                    showGrid ? 'bg-indigo-600/25 text-indigo-300' : 'text-slate-400 hover:bg-slate-800'
+                    showGrid ? 'bg-brand-600/25 text-brand-300' : 'text-slate-400 hover:bg-slate-800'
                   }`}
                   title="显示/隐藏对齐网格"
                 >
@@ -807,7 +807,7 @@ export function ArtboardWorkspace({
                   </button>
                   {showSnapshots && (
                     <div className="absolute top-full right-0 z-40 mt-1.5 w-64 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
-                      <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase text-slate-500">
+                      <div className="mb-1.5 px-2 text-[12px] font-semibold uppercase text-slate-500">
                         已保存方案快照
                       </div>
                       {snapshots.length === 0 ? (
@@ -821,13 +821,13 @@ export function ArtboardWorkspace({
                             >
                               <div className="min-w-0 pr-2">
                                 <div className="truncate font-medium text-slate-200">{s.label}</div>
-                                <div className="text-[10px] text-slate-500">
+                                <div className="text-[12px] text-slate-500">
                                   {new Date(s.createdAt).toLocaleString()}
                                 </div>
                               </div>
                               <button
                                 onClick={() => handleRestoreSnapshot(s)}
-                                className="flex shrink-0 items-center gap-1 rounded bg-indigo-600/20 px-2 py-1 text-[11px] text-indigo-300 hover:bg-indigo-600/40"
+                                className="flex shrink-0 items-center gap-1 rounded bg-brand-600/20 px-2 py-1 text-[13px] text-brand-300 hover:bg-brand-600/40"
                               >
                                 <RotateCcw className="h-3 w-3" />
                                 还原
@@ -853,7 +853,7 @@ export function ArtboardWorkspace({
                   onClick={handleSaveBoard}
                   disabled={saving}
                   className={`flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-medium text-white transition ${
-                    dirty ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    dirty ? 'bg-brand-600 hover:bg-brand-500' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
                   <Save className="h-3.5 w-3.5" />
@@ -864,15 +864,15 @@ export function ArtboardWorkspace({
 
             {/* Live AI MCP Banner */}
             {mcpBanner && (
-              <div className="absolute top-14 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-sky-400/60 bg-sky-950/90 px-4 py-1.5 text-xs font-medium text-sky-200 shadow-lg shadow-sky-500/20 backdrop-blur">
-                <Sparkles className="h-3.5 w-3.5 animate-pulse text-sky-400" />
+              <div className="animate-toast-in absolute top-16 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-full border border-brand-400/50 bg-slate-900/90 px-4 py-2 text-xs font-medium whitespace-nowrap text-brand-100 shadow-lg shadow-brand-950/50 backdrop-blur-xl">
+                <Sparkles className="h-4 w-4 animate-pulse text-brand-300" />
                 AI MCP 实时演示：{mcpBanner}
               </div>
             )}
 
             {/* Canvas Viewport */}
             <div
-              className="relative flex flex-1 items-center justify-center overflow-auto bg-[#070b14] p-10"
+              className="relative flex flex-1 items-center-safe justify-center-safe overflow-auto bg-[#0b0a15] bg-[radial-gradient(circle_at_center,rgba(122,82,251,0.07),transparent_70%)] p-10"
               onClick={() => setSelectedLayerId(null)}
             >
               <div
@@ -947,7 +947,7 @@ export function ArtboardWorkspace({
                             borderRadius: layer.borderRadius ?? 0,
                           }}
                           className={`select-none ${layer.locked ? 'cursor-default' : 'cursor-move'} ${
-                            isSelected ? 'ring-2 ring-indigo-400' : 'hover:ring-1 hover:ring-indigo-400/50'
+                            isSelected ? 'ring-2 ring-brand-400' : 'hover:ring-1 hover:ring-brand-400/50'
                           } ${isMcpHighlighted ? 'mcp-highlight' : ''}`}
                         >
                           {/* Asset Layer */}
@@ -970,9 +970,9 @@ export function ArtboardWorkspace({
                                   className="h-full w-full object-cover"
                                 />
                               ) : asset ? (
-                                <div className="flex h-full w-full flex-col items-center justify-center rounded-xl border border-indigo-500/40 bg-slate-900/90 p-3 text-center">
+                                <div className="flex h-full w-full flex-col items-center justify-center rounded-xl border border-brand-500/40 bg-slate-900/90 p-3 text-center">
                                   {asset.majorCategory === '3d' ? (
-                                    <Box className="mb-2 h-10 w-10 text-indigo-400" />
+                                    <Box className="mb-2 h-10 w-10 text-brand-400" />
                                   ) : (
                                     <Music className="mb-2 h-10 w-10 text-emerald-400" />
                                   )}
@@ -984,7 +984,7 @@ export function ArtboardWorkspace({
                                       e.stopPropagation();
                                       onInspectAsset(asset.id);
                                     }}
-                                    className="mt-2 rounded-lg bg-indigo-600/80 px-3 py-1 text-xs text-white hover:bg-indigo-500"
+                                    className="mt-2 rounded-lg bg-brand-600/80 px-3 py-1 text-xs text-white hover:bg-brand-500"
                                   >
                                     打开 3D/音频预览
                                   </button>
@@ -1068,7 +1068,7 @@ export function ArtboardWorkspace({
                                   origH: layer.height,
                                 };
                               }}
-                              className="absolute -right-2 -bottom-2 h-4 w-4 cursor-nwse-resize rounded-sm border-2 border-white bg-indigo-500 shadow"
+                              className="absolute -right-2 -bottom-2 h-4 w-4 cursor-nwse-resize rounded-sm border-2 border-white bg-brand-500 shadow"
                             />
                           )}
                         </div>
@@ -1094,7 +1094,7 @@ export function ArtboardWorkspace({
                 });
                 await loadAll(created.id);
               }}
-              className="mt-4 flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+              className="mt-4 flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs font-medium text-white hover:bg-brand-500"
             >
               <Plus className="h-4 w-4" />
               快速创建第一个画板 (1920×1080)
@@ -1108,7 +1108,7 @@ export function ArtboardWorkspace({
         <div className="flex w-64 shrink-0 flex-col border-l border-slate-800 bg-slate-900/70">
           {/* Layer List */}
           <div className="flex h-1/2 flex-col border-b border-slate-800 p-3">
-            <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="mb-2 flex items-center justify-between text-[13px] font-semibold uppercase tracking-wider text-slate-400">
               <span className="flex items-center gap-1.5">
                 <Layers className="h-3.5 w-3.5" />
                 图层 ({activeArtboard.layers.length})
@@ -1125,7 +1125,7 @@ export function ArtboardWorkspace({
                       onClick={() => setSelectedLayerId(l.id)}
                       className={`flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-xs ${
                         selected
-                          ? 'bg-indigo-600/25 text-indigo-200'
+                          ? 'bg-brand-600/25 text-brand-200'
                           : 'bg-slate-950/50 text-slate-300 hover:bg-slate-800'
                       }`}
                     >
@@ -1197,7 +1197,7 @@ export function ArtboardWorkspace({
 
           {/* Selected Layer Inspector */}
           <div className="flex-1 overflow-y-auto p-3 text-xs">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-400">
               图层属性
             </div>
             {!selectedLayer ? (
@@ -1205,7 +1205,7 @@ export function ArtboardWorkspace({
             ) : (
               <div className="space-y-2.5">
                 <div>
-                  <label className="mb-1 block text-[11px] text-slate-400">名称</label>
+                  <label className="mb-1 block text-[13px] text-slate-400">名称</label>
                   <input
                     type="text"
                     value={selectedLayer.name}
@@ -1215,7 +1215,7 @@ export function ArtboardWorkspace({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-slate-500">X</label>
+                    <label className="text-[12px] text-slate-500">X</label>
                     <input
                       type="number"
                       value={Math.round(selectedLayer.x)}
@@ -1224,7 +1224,7 @@ export function ArtboardWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-500">Y</label>
+                    <label className="text-[12px] text-slate-500">Y</label>
                     <input
                       type="number"
                       value={Math.round(selectedLayer.y)}
@@ -1233,7 +1233,7 @@ export function ArtboardWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-500">宽 W</label>
+                    <label className="text-[12px] text-slate-500">宽 W</label>
                     <input
                       type="number"
                       value={Math.round(selectedLayer.width)}
@@ -1242,7 +1242,7 @@ export function ArtboardWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-500">高 H</label>
+                    <label className="text-[12px] text-slate-500">高 H</label>
                     <input
                       type="number"
                       value={Math.round(selectedLayer.height)}
@@ -1253,7 +1253,7 @@ export function ArtboardWorkspace({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-slate-500">旋转 (°)</label>
+                    <label className="text-[12px] text-slate-500">旋转 (°)</label>
                     <input
                       type="number"
                       value={selectedLayer.rotation}
@@ -1262,7 +1262,7 @@ export function ArtboardWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-slate-500">不透明度</label>
+                    <label className="text-[12px] text-slate-500">不透明度</label>
                     <input
                       type="number"
                       min={0}
@@ -1278,7 +1278,7 @@ export function ArtboardWorkspace({
                 {(selectedLayer.type === 'text' || selectedLayer.type === 'note') && (
                   <>
                     <div>
-                      <label className="mb-1 block text-[10px] text-slate-500">文本内容</label>
+                      <label className="mb-1 block text-[12px] text-slate-500">文本内容</label>
                       <textarea
                         rows={3}
                         value={selectedLayer.text ?? ''}
@@ -1288,7 +1288,7 @@ export function ArtboardWorkspace({
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[10px] text-slate-500">字号</label>
+                        <label className="text-[12px] text-slate-500">字号</label>
                         <input
                           type="number"
                           value={selectedLayer.fontSize ?? 24}
@@ -1297,7 +1297,7 @@ export function ArtboardWorkspace({
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-slate-500">文字颜色</label>
+                        <label className="text-[12px] text-slate-500">文字颜色</label>
                         <input
                           type="color"
                           value={selectedLayer.color ?? '#f8fafc'}
@@ -1312,7 +1312,7 @@ export function ArtboardWorkspace({
                 {selectedLayer.type === 'shape' && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-slate-500">圆角</label>
+                      <label className="text-[12px] text-slate-500">圆角</label>
                       <input
                         type="number"
                         value={selectedLayer.borderRadius ?? 0}
@@ -1321,7 +1321,7 @@ export function ArtboardWorkspace({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-500">边框色</label>
+                      <label className="text-[12px] text-slate-500">边框色</label>
                       <input
                         type="color"
                         value={selectedLayer.borderColor ?? '#6366f1'}

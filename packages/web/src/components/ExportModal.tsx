@@ -47,8 +47,8 @@ export function ExportModal({ asset, onClose }: ExportModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in bg-slate-950/75 p-4 backdrop-blur-md">
+      <div className="w-full max-w-lg animate-pop-in rounded-2xl border border-slate-700/60 bg-slate-900 shadow-2xl shadow-black/50">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-100">导出 / 另存为</h2>
           <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -67,7 +67,7 @@ export function ExportModal({ asset, onClose }: ExportModalProps) {
               type="checkbox"
               checked={useDisplayName}
               onChange={(e) => setUseDisplayName(e.target.checked)}
-              className="rounded border-slate-600 bg-slate-950 accent-indigo-500"
+              className="rounded border-slate-600 bg-slate-950 accent-brand-500"
             />
             使用应用内显示名作为导出文件名（{asset.displayName}
             {asset.ext}）
@@ -77,7 +77,7 @@ export function ExportModal({ asset, onClose }: ExportModalProps) {
             <div className="mb-2 text-xs font-semibold text-slate-300">方式一：浏览器直接另存为</div>
             <button
               onClick={handleBrowserDownload}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500"
             >
               <Download className="h-4 w-4" />
               下载文件到本地
@@ -91,12 +91,12 @@ export function ExportModal({ asset, onClose }: ExportModalProps) {
               value={destinationPath}
               onChange={(e) => setDestinationPath(e.target.value)}
               placeholder={`例如 E:\\GameProject\\Assets\\UI\\ 或 E:\\export\\icon.png`}
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-brand-500 focus:outline-none"
             />
             <button
               disabled={busy}
               onClick={handleLocalExport}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-500/60 bg-indigo-500/15 px-4 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-brand-500/60 bg-brand-500/15 px-4 py-2 text-sm font-medium text-brand-200 hover:bg-brand-500/25 disabled:opacity-50"
             >
               <FolderOutput className="h-4 w-4" />
               {busy ? '导出中...' : '另存为到该本地路径'}

@@ -80,7 +80,7 @@ export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
     setAnimNames([]);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0b1120');
+    scene.background = new THREE.Color('#0f0d1c');
 
     const width = Math.max(container.clientWidth, 240);
     const height = Math.max(container.clientHeight, 200);
@@ -111,11 +111,11 @@ export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
     scene.add(dir);
     dirLightRef.current = dir;
 
-    const rim = new THREE.DirectionalLight(0x818cf8, 0.8);
+    const rim = new THREE.DirectionalLight(0x9578ff, 0.8);
     rim.position.set(-6, 4, -6);
     scene.add(rim);
 
-    const grid = new THREE.GridHelper(10, 20, 0x334155, 0x1e293b);
+    const grid = new THREE.GridHelper(10, 20, 0x3a3656, 0x221f36);
     grid.visible = showGrid;
     scene.add(grid);
     gridRef.current = grid;
@@ -248,7 +248,7 @@ export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
 
       {loading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 text-slate-300">
-          <Box className="mb-2 h-8 w-8 animate-spin text-indigo-400" />
+          <Box className="mb-2 h-8 w-8 animate-spin text-brand-400" />
           <span className="text-xs">正在加载 3D 场景...</span>
         </div>
       )}
@@ -266,7 +266,7 @@ export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
             <button
               onClick={() => setWireframe((v) => !v)}
               className={`rounded px-2 py-1 text-xs transition ${
-                wireframe ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                wireframe ? 'bg-brand-600 text-white' : 'text-slate-300 hover:bg-slate-800'
               }`}
               title="切换线框模式"
             >
@@ -275,7 +275,7 @@ export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
             <button
               onClick={() => setShowGrid((v) => !v)}
               className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition ${
-                showGrid ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                showGrid ? 'bg-brand-600 text-white' : 'text-slate-300 hover:bg-slate-800'
               }`}
               title="显示/隐藏地面网格"
             >
@@ -312,7 +312,7 @@ export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
           </div>
 
           {stats && (
-            <div className="absolute bottom-3 left-3 rounded-md border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur">
+            <div className="absolute bottom-3 left-3 rounded-md border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[13px] text-slate-400 backdrop-blur">
               网格: {stats.meshes} · 三角面: {stats.triangles.toLocaleString()} · 拖拽旋转 / 滚轮缩放
             </div>
           )}
