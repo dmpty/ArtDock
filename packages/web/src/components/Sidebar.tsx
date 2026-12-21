@@ -123,7 +123,15 @@ export function Sidebar({
             <LayoutGrid className="h-4 w-4" />
             全部美术资产
           </span>
-          <span className="min-w-6 rounded-full bg-slate-800/80 px-2 py-0.5 text-center text-[12px] text-slate-300 tabular-nums">{totalAssetCount}</span>
+          <span
+            className={`min-w-7 rounded-full px-2.5 py-0.5 text-center text-[14px] font-semibold tabular-nums ${
+              isAllAssets
+                ? 'bg-brand-500/45 text-white ring-1 ring-brand-300/60'
+                : 'bg-slate-800 text-slate-100 ring-1 ring-slate-600/80'
+            }`}
+          >
+            {totalAssetCount}
+          </span>
         </button>
 
         <button
@@ -175,7 +183,7 @@ export function Sidebar({
             回收站
           </span>
           {trashCount > 0 && (
-            <span className="min-w-6 rounded-full bg-rose-500/20 px-2 py-0.5 text-center text-[12px] text-rose-200 tabular-nums">
+            <span className="min-w-7 rounded-full bg-rose-500/35 px-2.5 py-0.5 text-center text-[14px] font-semibold text-rose-50 ring-1 ring-rose-400/60 tabular-nums">
               {trashCount}
             </span>
           )}
@@ -187,15 +195,15 @@ export function Sidebar({
         {/* Categories Tree */}
         <div>
           <div className="mb-2 flex items-center justify-between px-2">
-            <span className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+            <span className="text-[13px] font-semibold tracking-[0.08em] text-slate-300 uppercase">
               资产分类
             </span>
             <button
               onClick={onOpenCategoryManager}
-              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[13px] text-slate-300 hover:bg-slate-800 hover:text-white"
               title="管理自定义小类"
             >
-              <Settings2 className="h-3 w-3" />
+              <Settings2 className="h-3.5 w-3.5" />
               管理
             </button>
           </div>
@@ -239,10 +247,18 @@ export function Sidebar({
                       className="flex flex-1 items-center justify-between py-2 text-left text-xs font-medium"
                     >
                       <span className="flex items-center gap-2">
-                        <Icon className="h-4 w-4 opacity-80" />
+                        <Icon className="h-4 w-4 opacity-90" />
                         {major.name}
                       </span>
-                      <span className="text-[12px] text-slate-500">{majorCount}</span>
+                      <span
+                        className={`min-w-7 rounded-md px-2 py-0.5 text-center text-[14px] font-semibold tabular-nums ${
+                          isMajorActive
+                            ? 'bg-brand-500/45 text-white ring-1 ring-brand-300/60'
+                            : 'bg-slate-800 text-slate-100 ring-1 ring-slate-600/80'
+                        }`}
+                      >
+                        {majorCount}
+                      </span>
                     </button>
                   </div>
 
@@ -262,13 +278,21 @@ export function Sidebar({
                             }}
                             className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
                               active
-                                ? 'bg-brand-500/15 font-medium text-brand-100'
-                                : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                                ? 'bg-brand-500/20 font-medium text-white'
+                                : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'
                             }`}
                           >
                             <span className="truncate">{sub.name}</span>
                             {(sub.assetCount ?? 0) > 0 && (
-                              <span className="ml-2 text-[12px] text-slate-500">{sub.assetCount}</span>
+                              <span
+                                className={`ml-2 min-w-6 rounded-md px-2 py-0.5 text-center text-[13px] font-semibold tabular-nums ${
+                                  active
+                                    ? 'bg-brand-500/45 text-white ring-1 ring-brand-300/60'
+                                    : 'bg-slate-800/95 text-slate-100 ring-1 ring-slate-600/75'
+                                }`}
+                              >
+                                {sub.assetCount}
+                              </span>
                             )}
                           </button>
                         );
@@ -284,7 +308,7 @@ export function Sidebar({
         {/* Custom Virtual Folders */}
         <div>
           <div className="mb-2 flex items-center justify-between px-2">
-            <span className="text-[12px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+            <span className="text-[13px] font-semibold tracking-[0.08em] text-slate-300 uppercase">
               虚拟文件夹（不改原文件）
             </span>
             <button
@@ -360,8 +384,16 @@ export function Sidebar({
                       <Folder className="h-4 w-4 shrink-0" style={{ color: folder.color, fill: `${folder.color}33` }} />
                       <span className="truncate">{folder.name}</span>
                     </button>
-                    <div className="flex items-center gap-1">
-                      <span className="text-[12px] text-slate-500">{folder.assetCount}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`min-w-6 rounded-md px-2 py-0.5 text-center text-[13px] font-semibold tabular-nums ${
+                          active
+                            ? 'bg-brand-500/45 text-white ring-1 ring-brand-300/60'
+                            : 'bg-slate-800/95 text-slate-100 ring-1 ring-slate-600/75'
+                        }`}
+                      >
+                        {folder.assetCount}
+                      </span>
                       <button
                         onClick={() => onDeleteFolder(folder)}
                         className="hidden rounded p-0.5 text-slate-500 hover:text-rose-400 group-hover:block"

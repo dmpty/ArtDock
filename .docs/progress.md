@@ -4,7 +4,9 @@
 
 ## 当前任务
 
-> 最近完成：MCP 与 Skill 自动入库协作工作流完善（2026-12-21）。已按用户确认方案完成全栈开发、15/15 自动化测试与本机 Antigravity/Codex 重部署。无待办。
+> 最近完成：字体清晰度与侧栏对比度修复（2026-12-21）。已排查确认原未来荧黑 `GlowSansSC-Normal-v0.93` 源 OTF 缺失 CFF Hinting 且 `--font-sans` 首位混用了 `Ubuntu Mono`，导致 2K 屏暗底细笔画发虚、数字瘦小；现已改用保留完整 18 组 CFF Hinting 的思源黑体（`SourceHanSansSC` 400/500/700）作为 UI 主字体、`Ubuntu Mono` 仅用于等宽代码/路径，并将左侧栏所有计数数字升级为 13–14px 高对比度胶囊徽标。无待办。
+>
+> 历史完成：MCP 与 Skill 自动入库协作工作流完善（2026-12-21）。已按用户确认方案完成全栈开发、15/15 自动化测试与本机 Antigravity/Codex 重部署。
 >
 > - **四层可靠性体系**：
 >   - Layer 1 全局轻量触发规则（`integrations/rules/artdock-global-rule.md`）：Antigravity 打包进原生插件 `rules/AGENTS.md`，Codex 以标记块安全合并进 `~/.codex/AGENTS.md`（保留 CodeGraph 等已有规则），解决 Codex `omit_skill_descriptions=true` 导致不提 ArtDock 时不触发的问题。
@@ -46,3 +48,4 @@
 - 2026-12-20：开始 UI 视觉美化。已为 Devin 安装 artdock MCP；打包 Ubuntu Mono / Glow Sans SC 字体子集；通过凭证库 ARK_KEY + Seedream 5.5 生成新 Logo，并导入资产库「ArtDock 品牌」文件夹；完成主题与主要组件的样式改版。typecheck 和 build 已通过；test 与宽屏走查待补，Devin 日额度耗尽后暂停，详见 [handoff-20261221-113245.md](handoff-20261221-113245.md)。
 - 2026-12-21：额度恢复后接手交接，完成 UI 美化收尾：资产网格改为按容器宽度自动分列，小类徽标移到缩略图底部；修正预览弹窗与画板工具栏在窄屏下的换行和溢出，画板画布改为 safe 居中，避免左侧被裁切；新建品牌方案画板；全量验证通过后提交。
 - 2026-12-21：完善 ArtDock MCP 与 Skill 自动入库协作工作流（四层可靠性架构：全局规则 + v2.0.0 全生命周期 Skill + Codex/Antigravity Stop Hook + 后端 SHA-256 幂等去重与可选白名单补录；扩展资产元数据、路径幂等虚拟文件夹、2×2 候选展示画板与 URL Deep Link；升级 CLI/Web 安装器版本检测与安全合并），全量构建、15/15 测试及本机重部署均已通过。
+- 2026-12-21：修复 2K 屏字体细笔画发虚与侧栏数字对比度问题：改用带完整 CFF Hinting 的思源黑体（`Source Han Sans SC` 400/500/700）作为 `--font-sans` 主字体、`Ubuntu Mono` 仅用于 `--font-mono`，升级左侧栏计数为 13–14px 高对比度胶囊徽标并提亮输入框占位符与分组文字。

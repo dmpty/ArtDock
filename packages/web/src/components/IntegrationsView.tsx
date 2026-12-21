@@ -559,7 +559,7 @@ export function IntegrationsView() {
                 value={newWatchDir}
                 onChange={(e) => setNewWatchDir(e.target.value)}
                 placeholder="输入要加入白名单的本地生成目录绝对路径..."
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-brand-500 focus:outline-none"
+                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none"
               />
               <button
                 disabled={busyKey !== null || !newWatchDir.trim()}

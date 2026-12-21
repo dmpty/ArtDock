@@ -108,7 +108,7 @@ export function AssetGrid({
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="搜索名称、标签、Prompt、版权..."
-              className="w-60 rounded-xl border xl:w-72 border-slate-700/70 bg-slate-900/80 py-2 pr-3 pl-9 text-xs text-slate-100 placeholder:text-slate-500 focus:border-brand-500 focus:outline-none"
+              className="w-60 rounded-xl border xl:w-72 border-slate-700/70 bg-slate-900/80 py-2 pr-3 pl-9 text-xs text-slate-100 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none"
             />
           </div>
 

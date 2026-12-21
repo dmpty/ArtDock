@@ -28,7 +28,7 @@ test('ArtDock Workflow: dedupe, metadata, folder paths, 2x2 showcase, auto-inges
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'artdock-wf-test-'));
   const dataDir = path.join(tmpRoot, 'data');
   const codexHome = path.join(tmpRoot, 'codex-home');
-  const sessionId = 'session-ground-textures-01';
+  const sessionId = `session-ground-textures-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const codexGenDir = path.join(codexHome, 'generated_images', sessionId);
   const agyArtifactDir = path.join(tmpRoot, 'agy-artifact');
 

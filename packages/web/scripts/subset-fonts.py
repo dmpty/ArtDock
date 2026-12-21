@@ -3,10 +3,13 @@
 Usage (needs fontTools + brotli):
     python packages/web/scripts/subset-fonts.py [FONT_SOURCE_DIR]
 
-FONT_SOURCE_DIR defaults to E:/fonts and must contain the Ubuntu_Mono and
-GlowSansSC-Normal-v0.93 folders. Glow Sans is subset to GB2312 plus every CJK
-character used in the ArtDock sources; installed system fonts are preferred at
-runtime via local(), so the subset only matters on machines without them.
+FONT_SOURCE_DIR defaults to E:/fonts and must contain:
+  - Ubuntu_Mono
+  - 09_SourceHanSansSC/OTF/SimplifiedChinese (preferred UI CJK+Latin font, has full CFF hinting)
+  - GlowSansSC-Normal-v0.93 (optional fallback)
+
+Important: keep hinting=True so Windows DirectWrite / ClearType renders crisp
+strokes on 100%/125% DPI 2K screens in dark mode.
 """
 
 import re
@@ -19,19 +22,29 @@ REPO = Path(__file__).resolve().parents[3]
 SRC = Path(sys.argv[1] if len(sys.argv) > 1 else "E:/fonts")
 OUT = REPO / "packages" / "web" / "src" / "assets" / "fonts"
 
-UBUNTU = [("UbuntuMono-Regular.ttf", "ubuntu-mono-400.woff2"), ("UbuntuMono-Bold.ttf", "ubuntu-mono-700.woff2")]
-GLOW = [
-    ("GlowSansSC-Normal-Regular.otf", "glow-sans-sc-400.woff2"),
-    ("GlowSansSC-Normal-Book.otf", "glow-sans-sc-500.woff2"),
-    ("GlowSansSC-Normal-Medium.otf", "glow-sans-sc-600.woff2"),
-    ("GlowSansSC-Normal-Bold.otf", "glow-sans-sc-700.woff2"),
+UBUNTU = [
+    ("UbuntuMono-Regular.ttf", "ubuntu-mono-400.woff2"),
+    ("UbuntuMono-Bold.ttf", "ubuntu-mono-700.woff2"),
+]
+
+SOURCE_HAN = [
+    ("SourceHanSansSC-Regular.otf", "source-han-sans-sc-400.woff2"),
+    ("SourceHanSansSC-Medium.otf", "source-han-sans-sc-500.woff2"),
+    ("SourceHanSansSC-Bold.otf", "source-han-sans-sc-700.woff2"),
 ]
 
 
 def cjk_charset() -> set[int]:
     chars: set[int] = set(range(0x20, 0x7F)) | set(range(0xA0, 0x100))
-    for lo, hi in [(0x2000, 0x206F), (0x2190, 0x21FF), (0x2460, 0x24FF), (0x25A0, 0x25FF), (0x2700, 0x27BF),
-                   (0x3000, 0x303F), (0xFF00, 0xFFEF)]:
+    for lo, hi in [
+        (0x2000, 0x206F),
+        (0x2190, 0x21FF),
+        (0x2460, 0x24FF),
+        (0x25A0, 0x25FF),
+        (0x2700, 0x27BF),
+        (0x3000, 0x303F),
+        (0xFF00, 0xFFEF),
+    ]:
         chars |= set(range(lo, hi + 1))
     for hi_byte in range(0xA1, 0xF8):
         for lo_byte in range(0xA1, 0xFF):
@@ -55,6 +68,7 @@ def build(src: Path, dst: Path, unicodes, hinting: bool) -> None:
     options.name_languages = ["*"]
     options.notdef_outline = True
     options.hinting = hinting
+    options.desubroutinize = False
     font = subset.load_font(str(src), options)
     subsetter = subset.Subsetter(options)
     if unicodes is None:
@@ -70,10 +84,12 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, out in UBUNTU:
         build(SRC / "Ubuntu_Mono" / name, OUT / out, None, True)
+
     charset = cjk_charset()
-    print(f"Glow Sans charset: {len(charset)} code points")
-    for name, out in GLOW:
-        build(SRC / "GlowSansSC-Normal-v0.93" / name, OUT / out, charset, False)
+    print(f"CJK + UI charset: {len(charset)} code points")
+    sh_dir = SRC / "09_SourceHanSansSC" / "OTF" / "SimplifiedChinese"
+    for name, out in SOURCE_HAN:
+        build(sh_dir / name, OUT / out, charset, True)
 
 
 if __name__ == "__main__":
