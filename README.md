@@ -57,29 +57,32 @@ npm run dev
 
 ---
 
-## 一键安装 MCP 与配套 Skill（支持 Antigravity + Codex）
+## 一键安装 MCP、配套 Skill 与自动归档规则（支持 Antigravity + Codex）
 
-ArtDock 配套提供 1 个主工作流 Skill + 3 份按需参考手册（位于 `integrations/skills/artdock/`），规范资产入库分类、血缘维护、画板实时演示与 API Key 安全使用。
+ArtDock 配套提供 1 个全生命周期主 Skill + 4 份按需参考手册（位于 `integrations/skills/artdock/`，含通用 10 步生成归档主流程 `generation-archive.md`）、跨工作区全局精简规则与防遗漏 `Stop` Hook，让任意工作区使用客户端内置生图工具（Codex ImageGen / Antigravity `image-generator`）或第三方 API 产出的美术资产均可默认自动入库、按项目归档并上画板展示。
 
-### 方式 A：命令行一键安装（推荐，默认 Stdio）
+### 方式 A：命令行一键安装 / 升级 / 遗漏补录（推荐，默认 Stdio）
 
 ```bash
-# 1. 一键安装到 Antigravity（原生插件包）+ Codex（全局 config.toml + Skill），默认 Stdio
+# 1. 一键安装或升级到 Antigravity（原生插件包）+ Codex（全局 MCP + Skill + 规则 + Stop Hook）
 npm run setup
 
 # 可选参数：
 npm run setup -- --target antigravity --transport stdio
 npm run setup -- --target codex --transport http
-npm run setup -- --doctor        # 环境自检 + 实际 MCP 握手测试
-npm run setup -- --uninstall     # 干净卸载（不影响其他已有 MCP 配置）
+npm run setup -- --no-rules --no-hooks                     # 仅安装 MCP + Skill，跳过全局规则或 Hook
+npm run setup -- --doctor                                  # 体检版本状态 + 实际 MCP 握手测试
+npm run setup -- --scan-missed --dir "~/.codex/generated_images"  # 扫描未入库资产
+npm run setup -- --backfill --dir "~/.codex/generated_images"     # 一键补录未入库资产到托管库
+npm run setup -- --uninstall                               # 干净卸载（保留原有配置、其他规则/Hook 与资产库）
 ```
 
-- **Antigravity**：以单个原生插件包安装至 `~/.gemini/config/plugins/artdock/`（包含 `plugin.json`、`mcp_config.json` 与 `skills/artdock/`），可在插件页整体启停。
-- **Codex**：自动备份原配置（`config.toml.artdock.bak`），安全合并 `[mcp_servers.artdock]` 到 `~/.codex/config.toml`，并将 Skill 安装至 `~/.agents/skills/artdock/`。
+- **Antigravity**：以单个原生插件包安装至 `~/.gemini/config/plugins/artdock/`（包含 `plugin.json`、`mcp_config.json`、`skills/artdock/`、`rules/AGENTS.md` 与 `hooks.json`），随插件整体启停，不修改用户全局配置。
+- **Codex**：首次写入前自动备份原配置（`.artdock.bak`），以标记块安全合并 `~/.codex/config.toml` 与 `~/.codex/AGENTS.md`，按条目安全合并 `~/.codex/hooks.json`（完整保留其他 MCP、规则与 Hook），并将最新 Skill 同步至 `~/.agents/skills/artdock/`。
 
-### 方式 B：Web UI 可视化一键安装
+### 方式 B：Web UI 可视化一键安装与白名单自动归档
 
-运行 `npm start` 打开 `http://127.0.0.1:3840`，进入左侧 **「AI 接入 (MCP & Skill)」** 页面，即可查看 Antigravity 与 Codex 安装状态、切换 Stdio / Streamable HTTP、点击一键安装/卸载或执行实时 MCP 握手测试。
+运行 `npm start` 打开 `http://127.0.0.1:3840`，进入左侧 **「AI 接入 (MCP & Skill)」** 页面，即可查看 Antigravity 与 Codex 安装及 Skill/规则/Hook 版本更新状态、自由勾选全局规则与防遗漏 Hook、一键升级/卸载、测试 MCP 握手，并可按需配置白名单生成目录监听与离线遗漏资产扫描补录（后台监听默认关闭，绝不扫描无关目录）。
 
 ### 方式 C：手动配置参考
 

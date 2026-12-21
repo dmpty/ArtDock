@@ -13,6 +13,7 @@ import { registerArtboardRoutes } from './routes/artboards.js';
 import { registerCredentialRoutes } from './routes/credentials.js';
 import { registerEventRoutes } from './routes/events.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
+import { registerAutoIngestRoutes } from './routes/autoIngest.js';
 import { registerMcpHttpRoutes } from './mcp/httpTransport.js';
 
 export interface BuiltApp {
@@ -23,11 +24,12 @@ export interface BuiltApp {
 
 export async function buildApp(
   configOverrides?: Partial<ServerConfig>,
-  options?: { integrationHomeDir?: string }
+  options?: { integrationHomeDir?: string; startAutoIngest?: boolean }
 ): Promise<BuiltApp> {
   const config = loadConfig(configOverrides);
   const services = createServiceContainer(config, {
     integrationHomeDir: options?.integrationHomeDir,
+    startAutoIngest: options?.startAutoIngest ?? true,
   });
 
   const app = Fastify({
@@ -64,6 +66,7 @@ export async function buildApp(
   registerCredentialRoutes(app, services);
   registerEventRoutes(app, services);
   registerIntegrationRoutes(app, services);
+  registerAutoIngestRoutes(app, services);
   registerMcpHttpRoutes(app, services);
 
   // Serve built frontend static assets if present

@@ -12,8 +12,23 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { AssetSummary, SubcategoryRecord, VirtualFolder } from '@artdock/shared';
+import type {
+  AssetReviewStatus,
+  AssetSummary,
+  SubcategoryRecord,
+  VirtualFolder,
+} from '@artdock/shared';
 import { assetFileUrl, formatBytes } from '../api/client';
+
+const REVIEW_STATUS_BADGE: Record<AssetReviewStatus, { label: string; cls: string }> = {
+  selected: { label: '已选用', cls: 'bg-emerald-500/20 text-emerald-200 ring-emerald-500/35' },
+  approved: { label: '定稿', cls: 'bg-sky-500/20 text-sky-200 ring-sky-500/35' },
+  candidate: { label: '候选', cls: 'bg-brand-500/25 text-brand-200 ring-brand-400/35' },
+  concept: { label: '概念稿', cls: 'bg-amber-500/20 text-amber-200 ring-amber-400/35' },
+  test: { label: '测试样图', cls: 'bg-slate-800/90 text-slate-300 ring-slate-600/40' },
+  rejected: { label: '未采用', cls: 'bg-rose-500/15 text-rose-300 ring-rose-500/30' },
+  archived: { label: '归档', cls: 'bg-slate-800/85 text-slate-400 ring-slate-700/40' },
+};
 
 interface AssetGridProps {
   title: string;
@@ -207,11 +222,20 @@ export function AssetGrid({
                       </div>
                     )}
 
-                    {/* Top badges */}
-                    <div className="absolute right-2 bottom-2 left-2 flex items-center gap-1">
-                      <span className="max-w-full truncate rounded-md bg-slate-950/75 px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-slate-100 ring-1 ring-white/10 backdrop-blur">
+                    {/* Bottom badges */}
+                    <div className="absolute right-2 bottom-2 left-2 flex items-center justify-between gap-1">
+                      <span className="max-w-[68%] truncate rounded-md bg-slate-950/75 px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-slate-100 ring-1 ring-white/10 backdrop-blur">
                         {sub?.name ?? asset.majorCategory.toUpperCase()}
                       </span>
+                      {asset.provenance.reviewStatus && REVIEW_STATUS_BADGE[asset.provenance.reviewStatus] && (
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 backdrop-blur ${
+                            REVIEW_STATUS_BADGE[asset.provenance.reviewStatus].cls
+                          }`}
+                        >
+                          {REVIEW_STATUS_BADGE[asset.provenance.reviewStatus].label}
+                        </span>
+                      )}
                     </div>
 
                     {/* Hover Quick Actions */}

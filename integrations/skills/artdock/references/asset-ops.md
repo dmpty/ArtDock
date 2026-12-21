@@ -1,9 +1,12 @@
 # ArtDock 资产入库、分类与血缘整理手册
 
-## 1. 导入策略选择（`import_local_asset`）
+> 若本次任务包含「生成/编辑新美术资产」，请优先遵循 [generation-archive.md](./generation-archive.md) 的 10 步主流程，本手册提供分类映射、去重、虚拟文件夹与导出的细节参考。
 
-- **默认使用 `storageMode: "managed"`**：复制到 ArtDock 托管库，回收站可完整还原，不因外部工程目录变动而断链。
-- **仅在用户明确要求“不要复制”或单个超大视频/模型文件时使用 `storageMode: "linked"`**。
+## 1. 导入策略与防重（`import_local_asset` / `check_asset_exists`）
+
+- **默认使用 `storageMode: "managed"`**：复制到 ArtDock 托管库，回收站可完整还原，不因外部工程目录或临时目录清理而断链。
+- **仅在用户明确要求「不要复制」或单个超大视频/模型文件时使用 `storageMode: "linked"`**。
+- **自动哈希去重**：`import_local_asset` 默认按 SHA-256 去重；若相同文件已存在，会直接复用原资产（返回 `deduplicated: true`）并增量合并新的 `folderIds`、`tags`、`sourceReferences` 及空缺元数据，不会复制多余物理文件。导入前也可调用 `check_asset_exists({ sourcePath })` 预检。
 - 导入前如果不确定合适的小类 ID，先调用 `list_categories` 获取最新大类与小类清单（包含用户自定义小类）。
 
 ## 2. 内置分类映射参考
@@ -17,14 +20,27 @@
 - **音频 (`audio`)**：
   - `audio:bgm`（背景音乐）、`audio:sfx`（通用音效）、`audio:ui_sfx`（UI 交互音效）、`audio:ambience`（环境音）、`audio:voice`（人声与配音）、`audio:jingle`（短乐与提示音）、`audio:other_audio`
 
-> 尽量归入精确小类，避免偷懒全部堆进 `other_*`。
+> 尽量归入精确小类，避免全部堆进 `other_*`。
 
-## 3. 非破坏性整理标准流程
+## 3. 虚拟文件夹与多对多组织规范
 
-1. **命名规范**：`displayName` 使用清晰的中文/双语业务名称（例如 `烈焰斩-技能图标-V2`），不改动磁盘原文件名。
-2. **多对多虚拟文件夹**：一个资产可以同时归属多个维度（如同时在 `S1赛季版本` 和 `战斗UI备选`）。先调用 `list_virtual_folders` 复用已有文件夹，再调用 `add_assets_to_folder`。
-3. **补全血缘与版权**：
-   - 若基于已有资产垫图/二创/转 3D，务必调用 `add_asset_reference(sourceAssetId, derivedAssetId, relationNote)` 或在导入时传 `sourceAssetIds`。
-   - 若为 AI 生成，在 `provenance` 中尽量记录 `sourceType: "ai_prompt"`、`prompt`、`negativePrompt`、`model`、`seed`。
-   - 若有明确来源链接或授权范围，记录 `provenance.sourceUrl` 与 `copyright`（`license`、`author`、`commercialUse`、`attributionRequired`）。
+1. **优先调用 `ensure_virtual_folder_path`**：直接传入层级路径（如 `["Project001", "地形纹理", "草地"]`），服务端自动逐级查重复用，避免重复建同名目录。
+2. **推荐项目树结构**：
+   ```text
+   <项目名>
+   ├── 地形纹理 / <具体材质>
+   ├── UI / <界面模块>
+   ├── 角色 / <角色或类型>
+   ├── 特效
+   ├── 场景
+   ├── 3D模型
+   └── 音频
+   ```
+3. **多对多挂载不复制文件**：同一资产可同时归属品类目录与评审/版本目录（如同时在 `Project001/地形纹理/草地` 和 `Project001/S1评审批次`），通过 `folderIds` 或 `add_assets_to_folder` 绑定即可。
+
+## 4. 逻辑元数据、血缘与版权规范
+
+1. **命名规范**：`displayName` 使用清晰的中文/双语业务名称（例如 `烈焰斩-技能图标-V2`），绝不改动磁盘原文件名。
+2. **结构化来源（`provenance`）**：按真实情况填写 `sourceType`、`project`、`usage`、`tool`、`generatedAt`、`prompt`、`negativePrompt`、`model`、`seed`、`version`、`reviewStatus`、`mediaParams`、`sourceUrl`、`notes`。**未知字段留空，禁止编造**。
+3. **血缘引用**：基于已有资产垫图/二次编辑/风格转换/转 3D 时，在导入时传 `sourceReferences: [{ assetId, relationNote }]` 或调用 `add_asset_reference(sourceAssetId, derivedAssetId, relationNote)`。
 4. **导出另存为**：交付到游戏引擎目录时使用 `export_asset_to_local`，根据用户工程习惯决定 `useDisplayName` 为 `false`（保留原英文资源名）或 `true`。

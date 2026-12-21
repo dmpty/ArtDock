@@ -11,6 +11,7 @@ import {
   type AssetCopyright,
   type AssetDetail,
   type AssetProvenance,
+  type AssetReferenceInput,
   type AssetSummary,
   type MajorCategory,
   type StorageMode,
@@ -141,7 +142,10 @@ export interface ImportCommonOptions {
   copyright?: Partial<AssetCopyright>;
   extra?: Record<string, unknown>;
   sourceAssetIds?: string[];
+  sourceReferences?: AssetReferenceInput[];
   folderIds?: string[];
+  deduplicate?: boolean;
+  allowDuplicate?: boolean;
   actor?: 'user' | 'mcp';
 }
 
@@ -275,6 +279,201 @@ export class AssetService {
     return this.hydrateRow(row);
   }
 
+  public findAssetBySha256(sha256: string, includeTrashed = false): AssetDetail | null {
+    const clean = sha256.trim().toLowerCase();
+    if (!clean) return null;
+    const row = (
+      includeTrashed
+        ? this.db
+            .prepare('SELECT id FROM assets WHERE sha256 = ? ORDER BY is_trashed ASC, created_at ASC LIMIT 1')
+            .get(clean)
+        : this.db
+            .prepare('SELECT id FROM assets WHERE sha256 = ? AND is_trashed = 0 ORDER BY created_at ASC LIMIT 1')
+            .get(clean)
+    ) as { id: string } | undefined;
+    if (!row) return null;
+    return this.getAssetDetail(row.id);
+  }
+
+  public checkAssetExists(input: {
+    sourcePath?: string;
+    sha256?: string;
+    includeTrashed?: boolean;
+  }): { exists: boolean; sha256: string; asset: AssetDetail | null } {
+    let sha256 = input.sha256?.trim().toLowerCase() ?? '';
+    if (!sha256 && input.sourcePath) {
+      const resolved = path.resolve(input.sourcePath);
+      if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+        throw new Error(`本地文件不存在或不是有效文件: ${resolved}`);
+      }
+      sha256 = computeFileSha256(resolved);
+    }
+    if (!sha256) {
+      throw new Error('请提供 sourcePath 或 sha256');
+    }
+    const asset = this.findAssetBySha256(sha256, Boolean(input.includeTrashed));
+    return {
+      exists: Boolean(asset),
+      sha256,
+      asset,
+    };
+  }
+
+  private mergeDuplicateAsset(existing: AssetDetail, input: ImportCommonOptions): AssetDetail {
+    const now = new Date().toISOString();
+    let changed = false;
+
+    // 1. Merge folderIds (non-destructive)
+    if (input.folderIds?.length) {
+      const insertFolder = this.db.prepare(
+        'INSERT OR IGNORE INTO folder_assets (folder_id, asset_id, added_at) VALUES (?, ?, ?)'
+      );
+      for (const fId of input.folderIds) {
+        if (!existing.folderIds.includes(fId)) {
+          const exists = this.db.prepare('SELECT id FROM virtual_folders WHERE id = ?').get(fId);
+          if (exists) {
+            insertFolder.run(fId, existing.id, now);
+            changed = true;
+          }
+        }
+      }
+    }
+
+    // 2. Merge upstream references
+    const refPairs = this.collectReferenceInputs(input.sourceAssetIds, input.sourceReferences);
+    if (refPairs.length > 0) {
+      const upsertRef = this.db.prepare(
+        `INSERT INTO asset_references (source_asset_id, derived_asset_id, relation_note, created_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(source_asset_id, derived_asset_id) DO UPDATE SET
+           relation_note = CASE
+             WHEN asset_references.relation_note = '' AND excluded.relation_note != '' THEN excluded.relation_note
+             ELSE asset_references.relation_note
+           END`
+      );
+      for (const ref of refPairs) {
+        if (ref.assetId && ref.assetId !== existing.id && this.getAssetSummary(ref.assetId)) {
+          upsertRef.run(ref.assetId, existing.id, ref.relationNote ?? '', now);
+          changed = true;
+        }
+      }
+    }
+
+    // 3. Merge tags (case-insensitive dedupe)
+    let nextTags = existing.tags;
+    if (input.tags?.length) {
+      const seen = new Set(existing.tags.map((t) => t.toLowerCase()));
+      const additions: string[] = [];
+      for (const rawTag of input.tags) {
+        const t = rawTag.trim();
+        if (t && !seen.has(t.toLowerCase())) {
+          seen.add(t.toLowerCase());
+          additions.push(t);
+        }
+      }
+      if (additions.length > 0) {
+        nextTags = [...existing.tags, ...additions];
+        changed = true;
+      }
+    }
+
+    // 4. Fill only missing fields in provenance, copyright, and extra
+    let nextProvenance = existing.provenance;
+    if (input.provenance) {
+      const mergedProv: AssetProvenance = { ...existing.provenance };
+      let provChanged = false;
+      for (const [k, v] of Object.entries(input.provenance)) {
+        if (v === undefined || v === null || v === '') continue;
+        const cur = (mergedProv as unknown as Record<string, unknown>)[k];
+        if (cur === undefined || cur === null || cur === '' || (k === 'sourceType' && cur === 'original' && v !== 'original')) {
+          (mergedProv as unknown as Record<string, unknown>)[k] = v;
+          provChanged = true;
+        }
+      }
+      if (provChanged) {
+        nextProvenance = mergedProv;
+        changed = true;
+      }
+    }
+
+    let nextCopyright = existing.copyright;
+    if (input.copyright) {
+      const mergedCopy: AssetCopyright = { ...existing.copyright };
+      let copyChanged = false;
+      for (const [k, v] of Object.entries(input.copyright)) {
+        if (v === undefined || v === null || v === '') continue;
+        const cur = (mergedCopy as unknown as Record<string, unknown>)[k];
+        if (cur === undefined || cur === null || cur === '') {
+          (mergedCopy as unknown as Record<string, unknown>)[k] = v;
+          copyChanged = true;
+        }
+      }
+      if (copyChanged) {
+        nextCopyright = mergedCopy;
+        changed = true;
+      }
+    }
+
+    let nextExtra = existing.extra;
+    if (input.extra && Object.keys(input.extra).length > 0) {
+      const mergedExtra = { ...existing.extra };
+      let extraChanged = false;
+      for (const [k, v] of Object.entries(input.extra)) {
+        if (v !== undefined && !(k in mergedExtra)) {
+          mergedExtra[k] = v;
+          extraChanged = true;
+        }
+      }
+      if (extraChanged) {
+        nextExtra = mergedExtra;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.db
+        .prepare(
+          `UPDATE assets
+           SET tags_json = ?, provenance_json = ?, copyright_json = ?, extra_json = ?, updated_at = ?
+           WHERE id = ?`
+        )
+        .run(
+          JSON.stringify(nextTags),
+          JSON.stringify(nextProvenance),
+          JSON.stringify(nextCopyright),
+          JSON.stringify(nextExtra),
+          now,
+          existing.id
+        );
+
+      this.eventBus.emit({
+        type: 'asset:changed',
+        actor: input.actor ?? 'user',
+        targetId: existing.id,
+        summary: `复用已存在资产「${existing.displayName}」（哈希去重并合并元数据）`,
+      });
+    }
+
+    const refreshed = this.getAssetDetail(existing.id)!;
+    return { ...refreshed, deduplicated: true };
+  }
+
+  private collectReferenceInputs(
+    sourceAssetIds?: string[],
+    sourceReferences?: AssetReferenceInput[]
+  ): AssetReferenceInput[] {
+    const map = new Map<string, string>();
+    for (const id of sourceAssetIds ?? []) {
+      if (id) map.set(id, map.get(id) ?? '');
+    }
+    for (const ref of sourceReferences ?? []) {
+      if (ref?.assetId) {
+        map.set(ref.assetId, ref.relationNote?.trim() ?? map.get(ref.assetId) ?? '');
+      }
+    }
+    return Array.from(map.entries()).map(([assetId, relationNote]) => ({ assetId, relationNote }));
+  }
+
   public getAssetDetail(id: string): AssetDetail | null {
     const summary = this.getAssetSummary(id);
     if (!summary) return null;
@@ -375,6 +574,15 @@ export class AssetService {
       mimeType?: string;
     }
   ): AssetDetail {
+    const sha256 = crypto.createHash('sha256').update(input.buffer).digest('hex');
+    const shouldDeduplicate = input.allowDuplicate ? false : (input.deduplicate ?? true);
+    if (shouldDeduplicate) {
+      const existing = this.findAssetBySha256(sha256, false);
+      if (existing) {
+        return this.mergeDuplicateAsset(existing, input);
+      }
+    }
+
     const id = crypto.randomUUID();
     const safeOrigName = path.basename(input.originalFilename || 'unnamed.bin');
     const ext = path.extname(safeOrigName).toLowerCase() || '.bin';
@@ -384,7 +592,6 @@ export class AssetService {
 
     fs.writeFileSync(absPath, input.buffer);
 
-    const sha256 = crypto.createHash('sha256').update(input.buffer).digest('hex');
     const mimeType =
       input.mimeType || (mime.lookup(safeOrigName) as string) || 'application/octet-stream';
     const { majorCategory, subcategoryId } = this.resolveCategoryPair(
@@ -397,8 +604,9 @@ export class AssetService {
     const displayName =
       input.displayName?.trim() || path.basename(safeOrigName, path.extname(safeOrigName)) || safeOrigName;
 
+    const hasRefs = Boolean(input.sourceAssetIds?.length || input.sourceReferences?.length);
     const provenance: AssetProvenance = {
-      sourceType: input.provenance?.sourceType ?? (input.sourceAssetIds?.length ? 'derived_asset' : 'original'),
+      sourceType: input.provenance?.sourceType ?? (hasRefs ? 'derived_asset' : 'original'),
       ...input.provenance,
     };
 
@@ -433,7 +641,7 @@ export class AssetService {
         now
       );
 
-    this.applyInitialRelations(id, input.sourceAssetIds, input.folderIds, now);
+    this.applyInitialRelations(id, input.sourceAssetIds, input.sourceReferences, input.folderIds, now);
 
     this.eventBus.emit({
       type: 'asset:changed',
@@ -442,7 +650,7 @@ export class AssetService {
       summary: `导入资产「${displayName}」`,
     });
 
-    return this.getAssetDetail(id)!;
+    return { ...this.getAssetDetail(id)!, deduplicated: false };
   }
 
   public importFromLocalPath(
@@ -458,6 +666,15 @@ export class AssetService {
     const stat = fs.statSync(resolvedSource);
     if (!stat.isFile()) {
       throw new Error(`目标不是有效文件: ${resolvedSource}`);
+    }
+
+    const sha256 = computeFileSha256(resolvedSource);
+    const shouldDeduplicate = input.allowDuplicate ? false : (input.deduplicate ?? true);
+    if (shouldDeduplicate) {
+      const existing = this.findAssetBySha256(sha256, false);
+      if (existing) {
+        return this.mergeDuplicateAsset(existing, input);
+      }
     }
 
     const storageMode: StorageMode = input.storageMode ?? 'managed';
@@ -482,10 +699,6 @@ export class AssetService {
       filePath = resolvedSource;
     }
 
-    const sha256 = computeFileSha256(
-      storageMode === 'managed' ? path.join(this.config.libraryDir, managedFilename!) : resolvedSource
-    );
-
     let dims: { width: number; height: number } | null = null;
     if (majorCategory === '2d' && stat.size <= 50 * 1024 * 1024) {
       const headSize = Math.min(stat.size, 65536);
@@ -502,8 +715,9 @@ export class AssetService {
     const now = new Date().toISOString();
     const displayName =
       input.displayName?.trim() || path.basename(safeOrigName, path.extname(safeOrigName)) || safeOrigName;
+    const hasRefs = Boolean(input.sourceAssetIds?.length || input.sourceReferences?.length);
     const provenance: AssetProvenance = {
-      sourceType: input.provenance?.sourceType ?? (input.sourceAssetIds?.length ? 'derived_asset' : 'original'),
+      sourceType: input.provenance?.sourceType ?? (hasRefs ? 'derived_asset' : 'original'),
       ...input.provenance,
     };
 
@@ -539,7 +753,7 @@ export class AssetService {
         now
       );
 
-    this.applyInitialRelations(id, input.sourceAssetIds, input.folderIds, now);
+    this.applyInitialRelations(id, input.sourceAssetIds, input.sourceReferences, input.folderIds, now);
 
     this.eventBus.emit({
       type: 'asset:changed',
@@ -548,24 +762,26 @@ export class AssetService {
       summary: `导入本地资产「${displayName}」（${storageMode === 'managed' ? '托管副本' : '外部链接'}）`,
     });
 
-    return this.getAssetDetail(id)!;
+    return { ...this.getAssetDetail(id)!, deduplicated: false };
   }
 
   private applyInitialRelations(
     assetId: string,
     sourceAssetIds?: string[],
+    sourceReferences?: AssetReferenceInput[],
     folderIds?: string[],
     now?: string
   ): void {
     const ts = now ?? new Date().toISOString();
-    if (sourceAssetIds?.length) {
+    const refPairs = this.collectReferenceInputs(sourceAssetIds, sourceReferences);
+    if (refPairs.length > 0) {
       const insertRef = this.db.prepare(
         `INSERT OR IGNORE INTO asset_references (source_asset_id, derived_asset_id, relation_note, created_at)
-         VALUES (?, ?, '', ?)`
+         VALUES (?, ?, ?, ?)`
       );
-      for (const srcId of sourceAssetIds) {
-        if (srcId && srcId !== assetId && this.getAssetSummary(srcId)) {
-          insertRef.run(srcId, assetId, ts);
+      for (const ref of refPairs) {
+        if (ref.assetId && ref.assetId !== assetId && this.getAssetSummary(ref.assetId)) {
+          insertRef.run(ref.assetId, assetId, ref.relationNote ?? '', ts);
         }
       }
     }

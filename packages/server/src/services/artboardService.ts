@@ -158,6 +158,259 @@ export class ArtboardService {
     return this.getProject(id)!;
   }
 
+  public ensureProject(input: {
+    name: string;
+    parentId?: string | null;
+    description?: string;
+    actor?: 'user' | 'mcp';
+  }): { project: ArtboardProject; created: boolean } {
+    const cleanName = input.name.trim();
+    if (!cleanName) throw new Error('项目名称不能为空');
+    const parentId = input.parentId ?? null;
+    const rows = (
+      parentId === null
+        ? this.db.prepare('SELECT * FROM artboard_projects WHERE parent_id IS NULL').all()
+        : this.db.prepare('SELECT * FROM artboard_projects WHERE parent_id = ?').all(parentId)
+    ) as unknown as ProjectRow[];
+
+    const match = rows.find((r) => r.name.trim().toLowerCase() === cleanName.toLowerCase());
+    if (match) {
+      return { project: this.getProject(match.id)!, created: false };
+    }
+    const created = this.createProject({
+      name: cleanName,
+      parentId,
+      description: input.description,
+      actor: input.actor,
+    });
+    return { project: created, created: true };
+  }
+
+  public createCandidateShowcaseArtboard(input: {
+    projectName?: string;
+    projectId?: string | null;
+    artboardName: string;
+    description?: string;
+    items: Array<{
+      assetId: string;
+      code?: string;
+      title?: string;
+      note?: string;
+    }>;
+    columns?: number;
+    backgroundColor?: string;
+    actor?: 'user' | 'mcp';
+  }): { artboard: ArtboardRecord; project: ArtboardProject | null; snapshotLabel: string } {
+    const artboardName = input.artboardName.trim();
+    if (!artboardName) throw new Error('画板名称不能为空');
+    if (!input.items || input.items.length === 0) {
+      throw new Error('至少需要 1 个候选资产');
+    }
+
+    let project: ArtboardProject | null = null;
+    let resolvedProjectId: string | null = input.projectId ?? null;
+    if (!resolvedProjectId && input.projectName?.trim()) {
+      project = this.ensureProject({
+        name: input.projectName.trim(),
+        actor: input.actor,
+      }).project;
+      resolvedProjectId = project.id;
+    } else if (resolvedProjectId) {
+      project = this.getProject(resolvedProjectId);
+    }
+
+    const count = input.items.length;
+    const cols = Math.max(1, Math.min(4, input.columns ?? (count <= 1 ? 1 : count <= 4 ? 2 : 3)));
+    const rows = Math.ceil(count / cols);
+
+    const pad = 56;
+    const headerH = 104;
+    const gap = 36;
+    const cardW = 640;
+    const imgH = 440;
+    const footerH = 128;
+    const cardH = imgH + footerH;
+
+    const canvasW = pad * 2 + cols * cardW + (cols - 1) * gap;
+    const canvasH = pad + headerH + rows * cardH + (rows - 1) * gap + pad;
+
+    const layers: Partial<ArtboardLayer>[] = [
+      {
+        type: 'text',
+        name: '方案总标题',
+        x: pad,
+        y: 36,
+        width: canvasW - pad * 2,
+        height: 44,
+        text: artboardName,
+        fontSize: 32,
+        fontWeight: '700',
+        textAlign: 'left',
+        color: '#f8fafc',
+        zIndex: 70,
+      },
+      {
+        type: 'text',
+        name: '方案副标题',
+        x: pad,
+        y: 84,
+        width: canvasW - pad * 2,
+        height: 30,
+        text:
+          input.description?.trim() ||
+          `共 ${count} 个候选方案 · 请确认偏好的方案编号（A/B/C/D）以便定稿与后续迭代`,
+        fontSize: 16,
+        fontWeight: '400',
+        textAlign: 'left',
+        color: '#94a3b8',
+        zIndex: 71,
+      },
+    ];
+
+    input.items.forEach((item, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const cardX = pad + col * (cardW + gap);
+      const cardY = pad + headerH + row * (cardH + gap);
+      const code = item.code?.trim() || String.fromCharCode(65 + (idx % 26));
+      const title = item.title?.trim() || `方案 ${code}`;
+
+      // Card container
+      layers.push({
+        type: 'shape',
+        shapeKind: 'rect',
+        name: `卡片底框-${code}`,
+        x: cardX,
+        y: cardY,
+        width: cardW,
+        height: cardH,
+        backgroundColor: '#111827',
+        borderColor: '#334155',
+        borderWidth: 2,
+        borderRadius: 16,
+        zIndex: 10 + idx,
+      });
+
+      // Asset image layer (references ArtDock asset library directly)
+      layers.push({
+        type: 'asset',
+        name: `方案${code}-${title}`,
+        assetId: item.assetId,
+        fit: 'contain',
+        x: cardX + 16,
+        y: cardY + 16,
+        width: cardW - 32,
+        height: imgH - 24,
+        borderRadius: 10,
+        zIndex: 30 + idx,
+        metadata: { candidateCode: code },
+      });
+
+      // Code badge
+      layers.push({
+        type: 'shape',
+        shapeKind: 'rect',
+        name: `编号徽标-${code}`,
+        x: cardX + 20,
+        y: cardY + imgH + 8,
+        width: 44,
+        height: 34,
+        backgroundColor: '#6366f1',
+        borderRadius: 8,
+        zIndex: 72,
+      });
+      layers.push({
+        type: 'text',
+        name: `编号文字-${code}`,
+        x: cardX + 20,
+        y: cardY + imgH + 12,
+        width: 44,
+        height: 28,
+        text: code,
+        fontSize: 18,
+        fontWeight: '700',
+        textAlign: 'center',
+        color: '#ffffff',
+        zIndex: 75,
+      });
+
+      // Candidate title
+      layers.push({
+        type: 'text',
+        name: `方案名称-${code}`,
+        x: cardX + 76,
+        y: cardY + imgH + 10,
+        width: cardW - 96,
+        height: 32,
+        text: title,
+        fontSize: 20,
+        fontWeight: '600',
+        textAlign: 'left',
+        color: '#f1f5f9',
+        zIndex: 76,
+      });
+
+      // Optional short design note
+      if (item.note?.trim()) {
+        layers.push({
+          type: 'note',
+          name: `设计说明-${code}`,
+          x: cardX + 20,
+          y: cardY + imgH + 50,
+          width: cardW - 40,
+          height: 64,
+          text: item.note.trim(),
+          fontSize: 14,
+          color: '#cbd5e1',
+          backgroundColor: '#1e293b',
+          borderColor: '#334155',
+          borderWidth: 1,
+          borderRadius: 8,
+          zIndex: 80,
+        });
+      }
+    });
+
+    // Reuse existing artboard of same name inside the same project if present
+    const existingBoards = this.listArtboards(resolvedProjectId);
+    const matchedBoard = existingBoards.find(
+      (b) => b.name.trim().toLowerCase() === artboardName.toLowerCase()
+    );
+
+    const summary = `排版了「${artboardName}」（${cols}×${rows} 网格，共 ${count} 个候选方案）`;
+    let artboard: ArtboardRecord;
+    if (matchedBoard) {
+      if (matchedBoard.layers.length > 0) {
+        this.createSnapshot(matchedBoard.id, `更新前备份`, input.actor);
+      }
+      artboard = this.updateArtboard(matchedBoard.id, {
+        description: input.description ?? matchedBoard.description,
+        width: canvasW,
+        height: canvasH,
+        backgroundColor: input.backgroundColor ?? matchedBoard.backgroundColor,
+        layers,
+        actor: input.actor,
+        summary,
+      });
+    } else {
+      artboard = this.createArtboard({
+        name: artboardName,
+        projectId: resolvedProjectId,
+        description: input.description ?? '',
+        width: canvasW,
+        height: canvasH,
+        backgroundColor: input.backgroundColor ?? '#0f172a',
+        layers,
+        actor: input.actor,
+      });
+    }
+
+    const snapshotLabel = `候选方案-${count}选（${new Date().toISOString().slice(0, 16).replace('T', ' ')}）`;
+    this.createSnapshot(artboard.id, snapshotLabel, input.actor);
+
+    return { artboard, project, snapshotLabel };
+  }
+
   public updateProject(
     id: string,
     patch: { name?: string; parentId?: string | null; description?: string; actor?: 'user' | 'mcp' }

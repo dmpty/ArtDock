@@ -13,6 +13,40 @@ const SourceTypeSchema = z.enum([
   'purchased',
   'other',
 ]);
+const ReviewStatusSchema = z.enum([
+  'candidate',
+  'concept',
+  'test',
+  'selected',
+  'rejected',
+  'approved',
+  'archived',
+]);
+
+const ProvenanceInputSchema = z.object({
+  sourceType: SourceTypeSchema.optional(),
+  project: z.string().optional().describe('所属项目名称（如 Project001）'),
+  usage: z.string().optional().describe('业务用途（如 关卡地表纹理、战斗技能图标）'),
+  tool: z.string().optional().describe('生成工具（如 Codex ImageGen / Antigravity image-generator / Seedream API）'),
+  generatedAt: z.string().optional().describe('生成时间 ISO8601'),
+  prompt: z.string().optional().describe('完整正向提示词'),
+  negativePrompt: z.string().optional().describe('负向提示词'),
+  model: z.string().optional().describe('生成模型（未知请留空，严禁编造）'),
+  seed: z.string().optional().describe('生成 Seed（未知请留空，严禁编造）'),
+  version: z.string().optional().describe('版本号（如 v1、v2）'),
+  reviewStatus: ReviewStatusSchema.optional().describe('选用状态：candidate/concept/test/selected/rejected/approved/archived'),
+  mediaParams: z
+    .record(z.union([z.string(), z.number(), z.boolean()]))
+    .optional()
+    .describe('补充媒体参数（如 seamless、aspectRatio、fps、sampleRate）'),
+  sourceUrl: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+const SourceReferenceInputSchema = z.object({
+  assetId: z.string().min(1).describe('上游源资产 ID'),
+  relationNote: z.string().optional().describe('引用说明，如 风格转换 / 二次精修 / 图生图垫图'),
+});
 
 const ArtboardLayerInputSchema = z.object({
   id: z.string().optional(),
@@ -56,10 +90,15 @@ function errText(err: unknown) {
   };
 }
 
+function buildArtboardWebUrl(services: ServiceContainer, artboardId: string): string {
+  const host = services.config.host === '0.0.0.0' ? '127.0.0.1' : services.config.host;
+  return `http://${host}:${services.config.port}/?section=artboard&artboardId=${encodeURIComponent(artboardId)}`;
+}
+
 export function createArtDockMcpServer(services: ServiceContainer): McpServer {
   const server = new McpServer({
     name: 'artdock',
-    version: '0.1.0',
+    version: '0.2.0',
   });
 
   // ===================== 1. Categories =====================
@@ -103,8 +142,25 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
   // ===================== 2. Local File Management =====================
 
   server.tool(
+    'check_asset_exists',
+    '按本地文件路径或 SHA-256 预检资产是否已入库 ArtDock（用于入库前去重检查）',
+    {
+      sourcePath: z.string().optional().describe('本地文件绝对路径'),
+      sha256: z.string().optional().describe('文件 SHA-256 哈希'),
+      includeTrashed: z.boolean().optional().default(false).describe('是否包含回收站中的资产'),
+    },
+    async (args) => {
+      try {
+        return okJson(services.assets.checkAssetExists(args));
+      } catch (err) {
+        return errText(err);
+      }
+    }
+  );
+
+  server.tool(
     'import_local_asset',
-    '将本地磁盘文件导入 ArtDock 资产库。支持托管复制（managed，默认）或外部路径引用（linked，不复制）。可同时设置显示名、分类、标签、来源、版权、上游源资产和虚拟文件夹。',
+    '将本地磁盘文件导入 ArtDock 资产库。默认以 managed 模式托管复制并按 SHA-256 自动去重（重复导入同一文件会复用原资产并增量合并文件夹/标签/血缘，不产生重复副本）。支持记录完整生成参数、项目、用途、版本状态与血缘引用。无法获取的参数请留空，禁止编造。',
     {
       sourcePath: z.string().min(1).describe('本地文件绝对路径'),
       storageMode: StorageModeSchema.optional().default('managed'),
@@ -112,17 +168,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
       majorCategory: MajorCategorySchema.optional(),
       subcategoryId: z.string().optional(),
       tags: z.array(z.string()).optional(),
-      provenance: z
-        .object({
-          sourceType: SourceTypeSchema.optional(),
-          prompt: z.string().optional(),
-          negativePrompt: z.string().optional(),
-          model: z.string().optional(),
-          seed: z.string().optional(),
-          sourceUrl: z.string().optional(),
-          notes: z.string().optional(),
-        })
-        .optional(),
+      provenance: ProvenanceInputSchema.optional(),
       copyright: z
         .object({
           license: z.string().optional(),
@@ -134,12 +180,51 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
           notes: z.string().optional(),
         })
         .optional(),
+      extra: z.record(z.unknown()).optional().describe('额外扩展元数据'),
       sourceAssetIds: z.array(z.string()).optional().describe('生成此资产时引用的上游资产 ID 列表'),
+      sourceReferences: z
+        .array(SourceReferenceInputSchema)
+        .optional()
+        .describe('带关系说明的上游参考资产列表（优先于 sourceAssetIds）'),
       folderIds: z.array(z.string()).optional().describe('初始加入的虚拟文件夹 ID 列表'),
+      allowDuplicate: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe('是否跳过 SHA-256 去重并强制创建副本（默认 false，推荐保持去重）'),
     },
     async (args) => {
       try {
-        return okJson(services.assets.importFromLocalPath({ ...args, actor: 'mcp' }));
+        return okJson(
+          services.assets.importFromLocalPath({
+            ...args,
+            deduplicate: !args.allowDuplicate,
+            actor: 'mcp',
+          })
+        );
+      } catch (err) {
+        return errText(err);
+      }
+    }
+  );
+
+  server.tool(
+    'scan_unarchived_assets',
+    '扫描已配置的白名单目录（或指定的本地目录），按 SHA-256 找出尚未入库 ArtDock 的美术资产文件清单，用于漏入库检测与补录',
+    {
+      dirs: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('可选：显式指定要扫描的目录；省略时仅扫描用户已配置的白名单目录'),
+    },
+    async ({ dirs }) => {
+      try {
+        const candidates = services.autoIngest.scanUnarchived(dirs);
+        return okJson({
+          count: candidates.length,
+          configuredWatchDirs: services.autoIngest.getConfig().watchDirs,
+          candidates,
+        });
       } catch (err) {
         return errText(err);
       }
@@ -257,17 +342,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
       majorCategory: MajorCategorySchema.optional(),
       subcategoryId: z.string().optional(),
       tags: z.array(z.string()).optional(),
-      provenance: z
-        .object({
-          sourceType: SourceTypeSchema.optional(),
-          prompt: z.string().optional(),
-          negativePrompt: z.string().optional(),
-          model: z.string().optional(),
-          seed: z.string().optional(),
-          sourceUrl: z.string().optional(),
-          notes: z.string().optional(),
-        })
-        .optional(),
+      provenance: ProvenanceInputSchema.optional(),
       copyright: z
         .object({
           license: z.string().optional(),
@@ -353,6 +428,25 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
     async (args) => {
       try {
         return okJson(services.folders.createFolder({ ...args, actor: 'mcp' }));
+      } catch (err) {
+        return errText(err);
+      }
+    }
+  );
+
+  server.tool(
+    'ensure_virtual_folder_path',
+    '按层级路径幂等复用或创建虚拟文件夹（如 ["Project001","地形纹理","草地"] 或 "Project001/地形纹理/草地"），优先复用同名已有目录避免重复创建',
+    {
+      path: z
+        .union([z.string().min(1), z.array(z.string().min(1)).min(1)])
+        .describe('文件夹路径字符串或逐级目录名数组'),
+      color: z.string().optional().describe('末级文件夹新建时的颜色'),
+      description: z.string().optional().describe('末级文件夹新建时的说明'),
+    },
+    async (args) => {
+      try {
+        return okJson(services.folders.ensureFolderPath({ ...args, actor: 'mcp' }));
       } catch (err) {
         return errText(err);
       }
@@ -459,6 +553,57 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
   );
 
   server.tool(
+    'ensure_artboard_project',
+    '按项目名称幂等复用或创建画板项目文件夹，避免重复创建同名项目',
+    {
+      name: z.string().min(1),
+      parentId: z.string().nullable().optional(),
+      description: z.string().optional(),
+    },
+    async (args) => {
+      try {
+        return okJson(services.artboards.ensureProject({ ...args, actor: 'mcp' }));
+      } catch (err) {
+        return errText(err);
+      }
+    }
+  );
+
+  server.tool(
+    'create_candidate_showcase_artboard',
+    '一键创建或更新多方案候选展示画板（4 张图自动按 2×2 网格排版），自动引用资产库 assetId、标注 A/B/C/D 与方案名称及设计说明、保存快照并返回画板直达链接 webUrl',
+    {
+      projectName: z.string().optional().describe('项目名称（自动复用或创建画板项目）'),
+      projectId: z.string().nullable().optional().describe('可选：直接指定已有画板项目 ID'),
+      artboardName: z.string().min(1).describe('画板名称，如「地面纹理候选方案」'),
+      description: z.string().optional().describe('顶部副标题/整体说明'),
+      items: z
+        .array(
+          z.object({
+            assetId: z.string().min(1).describe('已入库资产 ID'),
+            code: z.string().optional().describe('方案编号，默认自动分配 A/B/C/D'),
+            title: z.string().optional().describe('方案名称'),
+            note: z.string().optional().describe('简短设计说明'),
+          })
+        )
+        .min(1),
+      columns: z.number().int().min(1).max(4).optional().describe('网格列数（4 项默认 2，实现 2×2 布局）'),
+      backgroundColor: z.string().optional(),
+    },
+    async (args) => {
+      try {
+        const res = services.artboards.createCandidateShowcaseArtboard({ ...args, actor: 'mcp' });
+        return okJson({
+          ...res,
+          webUrl: buildArtboardWebUrl(services, res.artboard.id),
+        });
+      } catch (err) {
+        return errText(err);
+      }
+    }
+  );
+
+  server.tool(
     'list_artboards',
     '列出画板方案（可按 projectId 筛选）',
     {
@@ -475,7 +620,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'get_artboard',
-    '读取画板完整信息（含尺寸、背景色与全部图层列表）',
+    '读取画板完整信息（含尺寸、背景色、全部图层列表与画板访问链接 webUrl）',
     {
       artboardId: z.string().min(1),
     },
@@ -483,7 +628,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
       try {
         const ab = services.artboards.getArtboard(artboardId);
         if (!ab) return errText(`画板不存在: ${artboardId}`);
-        return okJson(ab);
+        return okJson({ ...ab, webUrl: buildArtboardWebUrl(services, ab.id) });
       } catch (err) {
         return errText(err);
       }
@@ -492,7 +637,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
 
   server.tool(
     'create_artboard',
-    '新建一个交互画板用于 UI 设计或美术方案演示（创建后浏览器端实时可见）',
+    '新建一个交互画板用于 UI 设计或美术方案演示（创建后浏览器端实时可见，并返回 webUrl 访问链接）',
     {
       name: z.string().min(1),
       projectId: z.string().nullable().optional(),
@@ -504,7 +649,8 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
     },
     async (args) => {
       try {
-        return okJson(services.artboards.createArtboard({ ...args, actor: 'mcp' }));
+        const ab = services.artboards.createArtboard({ ...args, actor: 'mcp' });
+        return okJson({ ...ab, webUrl: buildArtboardWebUrl(services, ab.id) });
       } catch (err) {
         return errText(err);
       }
@@ -542,7 +688,8 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
     },
     async ({ artboardId, layers, summary }) => {
       try {
-        return okJson(services.artboards.addLayers(artboardId, layers, 'mcp', summary));
+        const res = services.artboards.addLayers(artboardId, layers, 'mcp', summary);
+        return okJson({ ...res, webUrl: buildArtboardWebUrl(services, artboardId) });
       } catch (err) {
         return errText(err);
       }
@@ -604,7 +751,7 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
           actor: 'mcp',
           summary: summary ?? 'AI 更新了整页画板方案',
         });
-        return okJson(updated);
+        return okJson({ ...updated, webUrl: buildArtboardWebUrl(services, artboardId) });
       } catch (err) {
         return errText(err);
       }

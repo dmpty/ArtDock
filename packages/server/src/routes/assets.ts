@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type {
   AssetCopyright,
   AssetProvenance,
+  AssetReferenceInput,
   MajorCategory,
   StorageMode,
 } from '@artdock/shared';
@@ -147,8 +148,12 @@ export function registerAssetRoutes(app: FastifyInstance, services: ServiceConta
       tags?: string[];
       provenance?: Partial<AssetProvenance>;
       copyright?: Partial<AssetCopyright>;
+      extra?: Record<string, unknown>;
       sourceAssetIds?: string[];
+      sourceReferences?: AssetReferenceInput[];
       folderIds?: string[];
+      deduplicate?: boolean;
+      allowDuplicate?: boolean;
     };
 
     const paths = body.sourcePaths?.length
@@ -171,8 +176,12 @@ export function registerAssetRoutes(app: FastifyInstance, services: ServiceConta
           tags: body.tags,
           provenance: body.provenance,
           copyright: body.copyright,
+          extra: body.extra,
           sourceAssetIds: body.sourceAssetIds,
+          sourceReferences: body.sourceReferences,
           folderIds: body.folderIds,
+          deduplicate: body.deduplicate,
+          allowDuplicate: body.allowDuplicate,
         })
       );
       return reply.code(201).send(results.length === 1 && !body.sourcePaths ? results[0] : results);

@@ -112,6 +112,13 @@ const EXT_TO_MAJOR: Record<string, MajorCategory> = {
   '.wma': 'audio',
 };
 
+export function isSupportedAssetFilename(filenameOrExt: string): boolean {
+  const lower = filenameOrExt.toLowerCase();
+  const dotIdx = lower.lastIndexOf('.');
+  const ext = dotIdx >= 0 ? lower.slice(dotIdx) : (lower.startsWith('.') ? lower : `.${lower}`);
+  return Object.prototype.hasOwnProperty.call(EXT_TO_MAJOR, ext);
+}
+
 export function detectMajorCategory(filenameOrExt: string): MajorCategory {
   const lower = filenameOrExt.toLowerCase();
   const dotIdx = lower.lastIndexOf('.');

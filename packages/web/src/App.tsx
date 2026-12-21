@@ -20,8 +20,30 @@ import { VaultView } from './components/VaultView';
 import { IntegrationsView } from './components/IntegrationsView';
 import { ArtboardWorkspace } from './components/ArtboardWorkspace';
 
+function readInitialRoute(): {
+  section: NavSection;
+  artboardId: string | null;
+  assetId: string | null;
+} {
+  if (typeof window === 'undefined') {
+    return { section: 'library', artboardId: null, assetId: null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const artboardId = params.get('artboardId') || params.get('artboard') || null;
+  const assetId = params.get('assetId') || null;
+  const rawSection = params.get('section') as NavSection | null;
+  const validSections: NavSection[] = ['library', 'artboard', 'vault', 'integrations', 'trash'];
+  let section: NavSection =
+    rawSection && validSections.includes(rawSection) ? rawSection : 'library';
+  if (artboardId) {
+    section = 'artboard';
+  }
+  return { section, artboardId, assetId };
+}
+
 export function App() {
-  const [section, setSection] = useState<NavSection>('library');
+  const initialRoute = useMemo(() => readInitialRoute(), []);
+  const [section, setSection] = useState<NavSection>(initialRoute.section);
   const [filter, setFilter] = useState<LibraryFilter>({});
   const [search, setSearch] = useState('');
 
@@ -34,9 +56,9 @@ export function App() {
   // Modals & Menus
   const [showImport, setShowImport] = useState(false);
   const [showCatManager, setShowCatManager] = useState(false);
-  const [previewAssetId, setPreviewAssetId] = useState<string | null>(null);
+  const [previewAssetId, setPreviewAssetId] = useState<string | null>(initialRoute.assetId);
   const [exportAsset, setExportAsset] = useState<AssetSummary | null>(null);
-  const [openArtboardId, setOpenArtboardId] = useState<string | null>(null);
+  const [openArtboardId, setOpenArtboardId] = useState<string | null>(initialRoute.artboardId);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -86,6 +108,18 @@ export function App() {
   useEffect(() => {
     reloadFilteredAssets().catch(() => {});
   }, [reloadFilteredAssets]);
+
+  // Keep URL query params in sync when opening artboards / sections
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    if (section !== 'library') params.set('section', section);
+    if (section === 'artboard' && openArtboardId) params.set('artboardId', openArtboardId);
+    if (previewAssetId) params.set('assetId', previewAssetId);
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [section, openArtboardId, previewAssetId]);
 
   // Subscribe to real-time SSE events (including AI MCP changes!)
   useEffect(() => {

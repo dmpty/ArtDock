@@ -22,6 +22,7 @@ import {
   type AssetCopyright,
   type AssetDetail,
   type AssetProvenance,
+  type AssetReviewStatus,
   type AssetSummary,
   type MajorCategory,
   type SourceType,
@@ -52,6 +53,16 @@ const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   external_link: '外部链接 / 网站素材',
   purchased: '商业采购 / 素材库',
   other: '其他来源',
+};
+
+const REVIEW_STATUS_LABELS: Record<AssetReviewStatus, string> = {
+  candidate: '候选方案',
+  concept: '概念稿',
+  test: '测试样图',
+  selected: '已选用',
+  rejected: '未采用',
+  approved: '正式定稿',
+  archived: '历史归档',
 };
 
 export function AssetPreviewModal({
@@ -469,25 +480,107 @@ export function AssetPreviewModal({
 
             {tab === 'lineage' && (
               <>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-slate-400">来源类型</label>
+                    <select
+                      value={provenance.sourceType}
+                      onChange={(e) =>
+                        setProvenance({ ...provenance, sourceType: e.target.value as SourceType })
+                      }
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                    >
+                      {(Object.entries(SOURCE_TYPE_LABELS) as Array<[SourceType, string]>).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-slate-400">选用状态</label>
+                    <select
+                      value={provenance.reviewStatus ?? ''}
+                      onChange={(e) =>
+                        setProvenance({
+                          ...provenance,
+                          reviewStatus: (e.target.value || undefined) as AssetReviewStatus | undefined,
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                    >
+                      <option value="">未设置</option>
+                      {(Object.entries(REVIEW_STATUS_LABELS) as Array<[AssetReviewStatus, string]>).map(
+                        ([k, v]) => (
+                          <option key={k} value={k}>
+                            {v}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-slate-400">所属项目</label>
+                    <input
+                      type="text"
+                      value={provenance.project ?? ''}
+                      onChange={(e) => setProvenance({ ...provenance, project: e.target.value || undefined })}
+                      placeholder="例如：Project001"
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-slate-400">版本标识</label>
+                    <input
+                      type="text"
+                      value={provenance.version ?? ''}
+                      onChange={(e) => setProvenance({ ...provenance, version: e.target.value || undefined })}
+                      placeholder="例如：v1 / v2"
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="mb-1 block text-slate-400">来源类型</label>
-                  <select
-                    value={provenance.sourceType}
-                    onChange={(e) =>
-                      setProvenance({ ...provenance, sourceType: e.target.value as SourceType })
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
-                  >
-                    {(Object.entries(SOURCE_TYPE_LABELS) as Array<[SourceType, string]>).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="mb-1 block text-slate-400">业务用途</label>
+                  <input
+                    type="text"
+                    value={provenance.usage ?? ''}
+                    onChange={(e) => setProvenance({ ...provenance, usage: e.target.value || undefined })}
+                    placeholder="例如：2.5D 关卡地表无缝贴图 / 技能图标"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100"
+                  />
                 </div>
 
                 {(provenance.sourceType === 'ai_prompt' || provenance.sourceType === 'derived_asset') && (
                   <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="mb-1 block text-slate-400">生成工具</label>
+                        <input
+                          type="text"
+                          value={provenance.tool ?? ''}
+                          onChange={(e) => setProvenance({ ...provenance, tool: e.target.value || undefined })}
+                          placeholder="Codex ImageGen / API"
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-slate-400">生成时间</label>
+                        <input
+                          type="text"
+                          value={provenance.generatedAt ?? ''}
+                          onChange={(e) =>
+                            setProvenance({ ...provenance, generatedAt: e.target.value || undefined })
+                          }
+                          placeholder="ISO 时间戳"
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
+                        />
+                      </div>
+                    </div>
                     <div>
                       <label className="mb-1 block text-slate-400">正向提示词（Prompt）</label>
                       <textarea
@@ -508,12 +601,12 @@ export function AssetPreviewModal({
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="mb-1 block text-slate-400">模型 / 工作流</label>
+                        <label className="mb-1 block text-slate-400">生成模型</label>
                         <input
                           type="text"
                           value={provenance.model ?? ''}
                           onChange={(e) => setProvenance({ ...provenance, model: e.target.value })}
-                          placeholder="Flux / Midjourney / Meshy"
+                          placeholder="未知请留空"
                           className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
                         />
                       </div>
@@ -523,10 +616,23 @@ export function AssetPreviewModal({
                           type="text"
                           value={provenance.seed ?? ''}
                           onChange={(e) => setProvenance({ ...provenance, seed: e.target.value })}
+                          placeholder="未知请留空"
                           className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
                         />
                       </div>
                     </div>
+                    {provenance.mediaParams && Object.keys(provenance.mediaParams).length > 0 && (
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-[12px] text-slate-400">
+                        <div className="mb-1 text-slate-300">补充媒体参数</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {Object.entries(provenance.mediaParams).map(([k, v]) => (
+                            <span key={k} className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                              {k}: {String(v)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

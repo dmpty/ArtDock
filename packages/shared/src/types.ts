@@ -21,12 +21,33 @@ export interface SubcategoryRecord {
   assetCount?: number;
 }
 
+export type AssetReviewStatus =
+  | 'candidate'
+  | 'concept'
+  | 'test'
+  | 'selected'
+  | 'rejected'
+  | 'approved'
+  | 'archived';
+
+export interface AssetReferenceInput {
+  assetId: string;
+  relationNote?: string;
+}
+
 export interface AssetProvenance {
   sourceType: SourceType;
+  project?: string;
+  usage?: string;
+  tool?: string;
+  generatedAt?: string;
   prompt?: string;
   negativePrompt?: string;
   model?: string;
   seed?: string;
+  version?: string;
+  reviewStatus?: AssetReviewStatus;
+  mediaParams?: Record<string, string | number | boolean>;
   sourceUrl?: string;
   notes?: string;
 }
@@ -89,6 +110,7 @@ export interface AssetDetail extends AssetSummary {
   upstreamAssets: AssetBriefRef[];
   downstreamAssets: AssetBriefRef[];
   artboardRefs: ArtboardBriefRef[];
+  deduplicated?: boolean;
 }
 
 export interface VirtualFolder {
@@ -200,6 +222,11 @@ export interface AppEvent {
 export type IntegrationTarget = 'antigravity' | 'codex';
 export type McpTransportMode = 'stdio' | 'http';
 
+export interface IntegrationInstallOptions {
+  installRules?: boolean;
+  installHooks?: boolean;
+}
+
 export interface ClientIntegrationStatus {
   target: IntegrationTarget;
   label: string;
@@ -207,6 +234,17 @@ export interface ClientIntegrationStatus {
   mcpInstalled: boolean;
   mcpTransport: McpTransportMode | null;
   skillInstalled: boolean;
+  installedSkillVersion: string | null;
+  latestSkillVersion: string;
+  skillOutdated: boolean;
+  globalRuleInstalled: boolean;
+  globalRuleVersion: string | null;
+  globalRuleOutdated: boolean;
+  globalRulePath: string;
+  hookInstalled: boolean;
+  hookVersion: string | null;
+  hookOutdated: boolean;
+  hookPath: string;
   mcpPath: string;
   skillPath: string;
   notes: string;
@@ -216,10 +254,50 @@ export interface IntegrationDoctorReport {
   nodeVersion: string;
   stdioScriptExists: boolean;
   stdioScriptPath: string;
+  hookScriptExists: boolean;
+  hookScriptPath: string;
   skillSourceExists: boolean;
   skillSourcePath: string;
+  latestSkillVersion: string;
+  latestRuleVersion: string;
+  latestHookVersion: string;
   httpServerReachable: boolean;
   mcpHttpUrl: string;
   clients: ClientIntegrationStatus[];
+}
+
+export interface AutoIngestConfig {
+  enabled: boolean;
+  watchDirs: string[];
+  excludePatterns: string[];
+  minFileSizeBytes: number;
+  stabilityThresholdMs: number;
+  defaultFolderName: string;
+}
+
+export interface UnarchivedAssetCandidate {
+  filePath: string;
+  filename: string;
+  ext: string;
+  fileSize: number;
+  mtime: string;
+  sha256: string;
+  watchDir: string;
+  inferredTool?: string;
+}
+
+export interface AutoIngestRecord {
+  filePath: string;
+  assetId: string;
+  displayName: string;
+  deduplicated: boolean;
+  ingestedAt: string;
+}
+
+export interface AutoIngestStatus {
+  config: AutoIngestConfig;
+  watchingDirs: string[];
+  recommendedDirs: Array<{ path: string; label: string; exists: boolean }>;
+  recentIngested: AutoIngestRecord[];
 }
 

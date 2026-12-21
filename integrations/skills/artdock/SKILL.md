@@ -1,33 +1,46 @@
 ---
 name: artdock
 description: >-
-  本地美术资产管理、AI 实时画板演示与第三方 API 凭证协作工作流。当用户需要导入/整理/检索 2D、3D、视频、音频美术资产，管理虚拟文件夹与来源/血缘/版权属性，在画板上排版 UI 或展示方案供实装前验收，或从 ArtDock 凭证库获取第三方 API Key 生成新素材并入库时使用。
+  ArtDock 本地美术资产基础设施与 AI 生产全生命周期协作工作流。每当用户提出任何美术资源生产、编辑或整理需求（无需提及 ArtDock）时都应主动启用，包括：文生图、图生图、图片编辑与风格转换；游戏纹理、贴图、UI、图标、角色立绘、场景、特效生成；3D 模型、材质、动画、视频、音频生成；Logo、概念稿、设计方案、多候选图/预览图生成与挑选；已有资产二次加工、衍生与版本迭代；以及使用客户端内置生图工具（如 Codex ImageGen、Antigravity image-generator）或经 ArtDock 凭证库调用第三方 API 生成资产后的自动入库、分类、血缘记录、虚拟文件夹归档与画板展示验收。
+metadata:
+  version: "2.0.0"
 ---
 
-# ArtDock 美术资产与画板协作指南
+# ArtDock 美术资产全生命周期协作指南
 
-ArtDock 提供本地美术资产库、非破坏性虚拟文件夹与血缘元数据、实时同步交互画板，以及加密的第三方 API Key 凭证库。所有操作优先通过 `artdock` MCP 工具完成。
+ArtDock 是 AI 美术生产过程中的默认资产管理基础设施。无论用户是否明确提到 ArtDock，只要涉及美术资产的**生成、编辑、衍生、检索、归档或方案挑选**，都应主动协同 `artdock` MCP 工具完成闭环。
+
+## 跨 Skill 与生成工具协作原则
+
+- **并行协作，不抢占生成工具**：ArtDock 可以与客户端内置生图工具（Codex ImageGen、Antigravity `image-generator` 等）、外部生成脚本或其它生成类 Skill 同时使用。
+- **不限制工具选择**：绝不要因为启用了 ArtDock 而强迫用户改走第三方 API；优先使用最适合当前任务的生成工具，ArtDock 负责**生成前资产检索、生成后自动入库与管理、多方案画板展示与交付**。
+- **任意工作区全局生效**：根据当前工作区路径与用户需求自动识别所属项目，不要将其他项目的资产误归入 ArtDock 仓库自身。
 
 ## 核心铁律
 
-1. **绝不直接篡改物理文件来完成逻辑管理**：修改显示名、分类、标签、来源、血缘引用、版权以及增删虚拟文件夹时，只调用逻辑元数据与虚拟文件夹工具（`update_asset_metadata`、`add_assets_to_folder` 等），严禁去磁盘重命名或移动文件破坏引用。
-2. **删除优先走回收站**：除用户明确要求“彻底删除/永久销毁”外，删除资产一律调用 `trash_asset`，不要直接调用 `permanently_delete_asset`。
-3. **修改画板前先保护现场**：对已有非空画板做大幅改动或整页替换（`replace_artboard_layers`）前，先调用 `save_artboard_snapshot` 留存快照，并始终填写可读的 `summary`，以便浏览器端实时高亮提示用户。
-4. **凭证只用不泄密**：通过 `list_credentials` / `get_credential` 获取第三方 API Key 后，仅在内存中用于发起外部生成请求，**严禁将明文密钥打印到聊天回复、批注图层或持久化日志中**。
+1. **生成即归档（默认开启，除非用户明确拒绝）**：凡通过任意工具产出有实际美术价值的 2D / 3D / 视频 / 音频文件（含正式资产、候选方案、概念稿、测试样图、未采用方案、修改前后版本），交付前必须按 [references/generation-archive.md](./references/generation-archive.md) 以 `managed` 模式自动入库、分类、归档虚拟文件夹并记录参数；仅排除临时文件、缓存、自动缩略图、技术调试截图。用户明确说「不要入库」时严格跳过。
+2. **禁止编造未知参数**：入库元数据尽可能记录真实可获取的字段（项目、用途、工具、Prompt、尺寸、血缘等）；无法获取的模型名、Seed、版权信息一律留空，**严禁猜测或编造**。
+3. **绝不直接篡改物理文件来完成逻辑管理**：修改显示名、分类、标签、来源、血缘引用、版权以及调整虚拟文件夹时，只调用逻辑元数据与虚拟文件夹工具，严禁去磁盘重命名或移动文件破坏引用。
+4. **删除优先走回收站**：除用户明确要求「彻底删除/永久销毁」外，删除资产一律调用 `trash_asset`，不要直接调用 `permanently_delete_asset`。
+5. **修改画板前先保护现场**：对已有非空画板做大幅改动或整页替换前，先调用 `save_artboard_snapshot` 留存快照，并填写清晰的 `summary`。
+6. **凭证只用不泄密**：通过 `list_credentials` / `get_credential` 获取第三方 API Key 后，仅在内存中用于发起外部生成请求，**严禁将明文密钥打印到聊天回复、画板便签或持久化日志中**。
+7. **MCP 不可用时优雅降级**：若 `artdock` MCP 暂时不可用或调用失败，必须保留本地生成产物，在回复中明确告知用户「已生成本地文件但暂未入库 ArtDock」及完整路径，并提示待 ArtDock 恢复后可通过 `scan_unarchived_assets` 或 Web 端遗漏补录一键入库。
 
-## 按场景读取对应手册
+## 工作流优先级与参考手册
 
-根据当前任务加载所需参考手册（无需一次性全读）：
+按以下优先级加载对应参考手册（无需一次性全读）：
 
-- **资产入库、分类、虚拟文件夹与血缘整理** -> 读 [references/asset-ops.md](./references/asset-ops.md)
-- **画板 UI 排版与 AI 实时方案演示** -> 读 [references/artboard-demo.md](./references/artboard-demo.md)
-- **读取凭证中心 API Key 并联动第三方生成与入库** -> 读 [references/credential-pipeline.md](./references/credential-pipeline.md)
+1. **【最高优先级・默认主流程】任意工具生成/编辑美术资产后的自动入库、归档、血缘与交付** -> 必读 [references/generation-archive.md](./references/generation-archive.md)
+2. **多候选方案（≥2 张）画板展示、UI 排版与确认闭环** -> 读 [references/artboard-demo.md](./references/artboard-demo.md)
+3. **已有资产整理、分类映射、多对多虚拟文件夹与导出** -> 读 [references/asset-ops.md](./references/asset-ops.md)
+4. **从 ArtDock 凭证中心获取第三方 API Key 发起外部生成** -> 读 [references/credential-pipeline.md](./references/credential-pipeline.md)
 
 ## 常用工具速查
 
+- **防重与补录**：`check_asset_exists`、`scan_unarchived_assets`
 - **分类**：`list_categories`、`create_subcategory`
-- **本地文件**：`import_local_asset`、`export_asset_to_local`、`trash_asset`、`restore_asset`
-- **逻辑检索与属性**：`list_assets`、`get_asset_detail`、`update_asset_metadata`、`add_asset_reference`、`remove_asset_reference`
-- **虚拟文件夹**：`list_virtual_folders`、`create_virtual_folder`、`add_assets_to_folder`、`remove_assets_from_folder`、`delete_virtual_folder`
-- **画板演示**：`list_artboard_projects`、`create_artboard_project`、`list_artboards`、`get_artboard`、`create_artboard`、`add_artboard_layers`、`update_artboard_layers`、`replace_artboard_layers`、`save_artboard_snapshot`、`restore_artboard_snapshot`
+- **本地文件与入库**：`import_local_asset`（默认 `managed` + SHA-256 幂等去重）、`export_asset_to_local`、`trash_asset`、`restore_asset`
+- **逻辑检索与血缘**：`list_assets`、`get_asset_detail`、`update_asset_metadata`、`add_asset_reference`、`remove_asset_reference`
+- **虚拟文件夹**：`list_virtual_folders`、`ensure_virtual_folder_path`（推荐，按路径幂等复用/创建）、`create_virtual_folder`、`add_assets_to_folder`、`remove_assets_from_folder`、`delete_virtual_folder`
+- **画板演示与多方案验收**：`ensure_artboard_project`、`create_candidate_showcase_artboard`（推荐，一键 2×2 候选板并返回 `webUrl`）、`list_artboard_projects`、`create_artboard_project`、`list_artboards`、`get_artboard`、`create_artboard`、`add_artboard_layers`、`update_artboard_layers`、`replace_artboard_layers`、`save_artboard_snapshot`、`restore_artboard_snapshot`
 - **凭证库（只读）**：`list_credentials`、`get_credential`

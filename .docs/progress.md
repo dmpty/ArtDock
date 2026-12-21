@@ -4,7 +4,20 @@
 
 ## 当前任务
 
-> 最近完成：UI 视觉美化（2026-12-21）。只改样式、交互、图标与 Logo，功能未动。无待办。上一轮交接已归档至 [handoff-20261221-113245.md](handoff-20261221-113245.md)。
+> 最近完成：MCP 与 Skill 自动入库协作工作流完善（2026-12-21）。已按用户确认方案完成全栈开发、15/15 自动化测试与本机 Antigravity/Codex 重部署。无待办。
+>
+> - **四层可靠性体系**：
+>   - Layer 1 全局轻量触发规则（`integrations/rules/artdock-global-rule.md`）：Antigravity 打包进原生插件 `rules/AGENTS.md`，Codex 以标记块安全合并进 `~/.codex/AGENTS.md`（保留 CodeGraph 等已有规则），解决 Codex `omit_skill_descriptions=true` 导致不提 ArtDock 时不触发的问题。
+>   - Layer 2 全生命周期 Skill v2.0.0（`integrations/skills/artdock/`）：扩展触发描述与跨 Skill 协作原则（不限制客户端内置 ImageGen / `image-generator`），新增最高优先级主手册 `references/generation-archive.md`（10 步默认入库闭环、白名单/黑名单、项目推导、严禁编造缺失参数、MCP 不可用降级规范），并升级 `asset-ops.md`、`artboard-demo.md`、`credential-pipeline.md`。
+>   - Layer 3 客户端防遗漏 `Stop` Hook（`packages/server/src/cli/clientHook.ts`）：检测 Codex `~/.codex/generated_images/<session-id>/` 与 Antigravity 会话产物目录中尚未入库 ArtDock SQLite（按 SHA-256 比对）的美术文件，防循环、尊重用户跳过意图、严格 fail-open。
+>   - Layer 4 后端硬保证：新增 `idx_assets_sha256` 索引与默认 SHA-256 幂等去重（命中时复用并增量合并文件夹/标签/血缘，支持 `allowDuplicate` 覆盖），新增可选白名单目录监听与离线遗漏扫描补录服务 `AutoIngestService`（默认关闭，不扫全盘）。
+> - **MCP / 元数据 / 画板 / Web UI / 安装器升级**：
+>   - `AssetProvenance` 兼容扩展 `project`、`usage`、`tool`、`generatedAt`、`version`、`reviewStatus`、`mediaParams`；`import_local_asset` 支持 `extra` 与带 `relationNote` 的 `sourceReferences`。
+>   - 新增 MCP 工具：`check_asset_exists`、`ensure_virtual_folder_path`、`ensure_artboard_project`、`create_candidate_showcase_artboard`（一键 2×2 A/B/C/D 候选展示板）、`scan_unarchived_assets`；画板工具均返回直达 `webUrl`（Web UI `App.tsx` 已支持 `?section=artboard&artboardId=...` Deep Link）。
+>   - `AssetPreviewModal` 与 `AssetGrid` 同步展示扩展来源字段与选用状态徽标；`IntegrationsView` 与 `setup.ts` 升级为支持 Skill/规则/Hook 版本检测、独立开关、安全备份/卸载与白名单扫描补录。
+> - **验证**：`npm run typecheck`、`npm run build`、`npm test`（15/15，覆盖全部 9 项验收场景的核心逻辑与集成）及本机 `npm run setup -- --doctor`（38 个 MCP 工具握手通过）均已通过；待用户在真实 Codex 新会话中实测一次端到端生图体验。
+>
+> 历史记录：UI 视觉美化（2026-12-21），上一轮交接已归档至 [handoff-20261221-113245.md](handoff-20261221-113245.md)。
 >
 > - 字体：`packages/web/src/assets/fonts/` 打包了 Ubuntu Mono 与 Glow Sans SC Normal 的子集，字体栈为 `'Ubuntu Mono', 'Glow Sans SC Normal', 'Glow Sans SC', 'Source Han Sans SC'`，优先使用本机已安装字体。重新生成用 `packages/web/scripts/subset-fonts.py`。
 > - 字号：`src/index.css` 的 `@theme` 整体上调，xs 14px、sm 16px、base 17px、lg 20px，原 10px/11px 的写法改为 12px/13px。
@@ -32,3 +45,4 @@
 - 2026-12-20：按用户确认新增配套 `artdock` Skill（1 主 Skill + 3 份参考手册）、Antigravity 原生插件与 Codex 全局安全安装器（默认 Stdio，支持切换 HTTP / `--doctor` / `--uninstall`）及 Web UI「AI 接入中心」面板。
 - 2026-12-20：开始 UI 视觉美化。已为 Devin 安装 artdock MCP；打包 Ubuntu Mono / Glow Sans SC 字体子集；通过凭证库 ARK_KEY + Seedream 5.5 生成新 Logo，并导入资产库「ArtDock 品牌」文件夹；完成主题与主要组件的样式改版。typecheck 和 build 已通过；test 与宽屏走查待补，Devin 日额度耗尽后暂停，详见 [handoff-20261221-113245.md](handoff-20261221-113245.md)。
 - 2026-12-21：额度恢复后接手交接，完成 UI 美化收尾：资产网格改为按容器宽度自动分列，小类徽标移到缩略图底部；修正预览弹窗与画板工具栏在窄屏下的换行和溢出，画板画布改为 safe 居中，避免左侧被裁切；新建品牌方案画板；全量验证通过后提交。
+- 2026-12-21：完善 ArtDock MCP 与 Skill 自动入库协作工作流（四层可靠性架构：全局规则 + v2.0.0 全生命周期 Skill + Codex/Antigravity Stop Hook + 后端 SHA-256 幂等去重与可选白名单补录；扩展资产元数据、路径幂等虚拟文件夹、2×2 候选展示画板与 URL Deep Link；升级 CLI/Web 安装器版本检测与安全合并），全量构建、15/15 测试及本机重部署均已通过。

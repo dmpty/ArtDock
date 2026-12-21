@@ -53,6 +53,7 @@ export class ArtDockDatabase {
 
       CREATE INDEX IF NOT EXISTS idx_assets_major_sub ON assets(major_category, subcategory_id, is_trashed);
       CREATE INDEX IF NOT EXISTS idx_assets_trashed ON assets(is_trashed);
+      CREATE INDEX IF NOT EXISTS idx_assets_sha256 ON assets(sha256, is_trashed);
 
       CREATE TABLE IF NOT EXISTS asset_references (
         source_asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,

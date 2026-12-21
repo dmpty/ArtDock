@@ -8,14 +8,19 @@ import type {
   AssetDetail,
   AssetProvenance,
   AssetSummary,
+  AutoIngestConfig,
+  AutoIngestRecord,
+  AutoIngestStatus,
   CredentialSummary,
   IntegrationDoctorReport,
+  IntegrationInstallOptions,
   IntegrationTarget,
   MajorCategory,
   MajorCategoryMeta,
   McpTransportMode,
   StorageMode,
   SubcategoryRecord,
+  UnarchivedAssetCandidate,
   VirtualFolder,
 } from '@artdock/shared';
 
@@ -259,12 +264,21 @@ export const api = {
   revealCredential: (id: string) =>
     request<{ key: string; value: string }>(`/api/credentials/${encodeURIComponent(id)}/reveal`),
 
-  // AI Integrations (Antigravity & Codex MCP + Skill)
+  // AI Integrations (Antigravity & Codex MCP + Skill + Rules + Hooks)
   getIntegrationStatus: () => request<IntegrationDoctorReport>('/api/integrations/status'),
-  installIntegrations: (targets: IntegrationTarget[], transport: McpTransportMode) =>
+  installIntegrations: (
+    targets: IntegrationTarget[],
+    transport: McpTransportMode,
+    options?: IntegrationInstallOptions
+  ) =>
     request<{ warnings: string[]; report: IntegrationDoctorReport }>('/api/integrations/install', {
       method: 'POST',
-      body: JSON.stringify({ targets, transport }),
+      body: JSON.stringify({
+        targets,
+        transport,
+        installRules: options?.installRules,
+        installHooks: options?.installHooks,
+      }),
     }),
   uninstallIntegrations: (targets: IntegrationTarget[]) =>
     request<{ ok: boolean; report: IntegrationDoctorReport }>('/api/integrations/uninstall', {
@@ -281,6 +295,24 @@ export const api = {
     }>('/api/integrations/test-mcp', {
       method: 'POST',
       body: JSON.stringify({ transport }),
+    }),
+
+  // Optional Auto-Ingest Whitelist & Missed Asset Backfill
+  getAutoIngestStatus: () => request<AutoIngestStatus>('/api/auto-ingest/status'),
+  updateAutoIngestConfig: (patch: Partial<AutoIngestConfig>) =>
+    request<AutoIngestStatus>('/api/auto-ingest/config', {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  scanUnarchivedAssets: (dirs?: string[]) =>
+    request<{ candidates: UnarchivedAssetCandidate[] }>('/api/auto-ingest/scan', {
+      method: 'POST',
+      body: JSON.stringify({ dirs }),
+    }),
+  ingestUnarchivedAssets: (filePaths: string[]) =>
+    request<{ ingested: AutoIngestRecord[]; status: AutoIngestStatus }>('/api/auto-ingest/ingest', {
+      method: 'POST',
+      body: JSON.stringify({ filePaths }),
     }),
 };
 

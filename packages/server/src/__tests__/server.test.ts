@@ -28,7 +28,8 @@ test('ArtDock Backend & MCP end-to-end verification', async (t) => {
   const sampleImg2 = path.join(sourceDir, 'hero_icon_v2.png');
   const sampleModel = path.join(sourceDir, 'knight.glb');
   fs.writeFileSync(sampleImg1, TINY_PNG);
-  fs.writeFileSync(sampleImg2, TINY_PNG);
+  // Distinct bytes for v2 so SHA-256 deduplication treats it as a separate derived version
+  fs.writeFileSync(sampleImg2, Buffer.concat([TINY_PNG, Buffer.from('v2')]));
   fs.writeFileSync(sampleModel, Buffer.from('glTF-dummy-binary'));
 
   const { app, services } = await buildApp({

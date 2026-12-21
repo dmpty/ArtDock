@@ -111,6 +111,62 @@ export class FolderService {
     return this.getFolder(id)!;
   }
 
+  /**
+   * Idempotently resolves or creates a nested virtual folder path such as
+   * ["Project001", "地形纹理", "草地"] or "Project001/地形纹理/草地".
+   */
+  public ensureFolderPath(input: {
+    path: string | string[];
+    color?: string;
+    description?: string;
+    actor?: 'user' | 'mcp';
+  }): { folder: VirtualFolder; chain: VirtualFolder[]; createdCount: number } {
+    const rawSegments = Array.isArray(input.path)
+      ? input.path
+      : input.path.split(/[\\/]+/);
+    const segments = rawSegments.map((s) => s.trim()).filter(Boolean);
+    if (segments.length === 0) {
+      throw new Error('虚拟文件夹路径不能为空');
+    }
+
+    const chain: VirtualFolder[] = [];
+    let parentId: string | null = null;
+    let createdCount = 0;
+
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const siblings = (
+        parentId === null
+          ? this.db.prepare('SELECT * FROM virtual_folders WHERE parent_id IS NULL').all()
+          : this.db.prepare('SELECT * FROM virtual_folders WHERE parent_id = ?').all(parentId)
+      ) as unknown as FolderRow[];
+
+      const match = siblings.find((s) => s.name.trim().toLowerCase() === seg.toLowerCase());
+      if (match) {
+        const existing = this.getFolder(match.id)!;
+        chain.push(existing);
+        parentId = existing.id;
+      } else {
+        const created = this.createFolder({
+          name: seg,
+          parentId,
+          color: i === segments.length - 1 ? input.color : undefined,
+          description: i === segments.length - 1 ? input.description : undefined,
+          actor: input.actor,
+        });
+        chain.push(created);
+        parentId = created.id;
+        createdCount += 1;
+      }
+    }
+
+    return {
+      folder: chain[chain.length - 1],
+      chain,
+      createdCount,
+    };
+  }
+
   public updateFolder(
     id: string,
     patch: {

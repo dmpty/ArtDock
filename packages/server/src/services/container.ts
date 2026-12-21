@@ -7,6 +7,7 @@ import { FolderService } from './folderService.js';
 import { ArtboardService } from './artboardService.js';
 import { CredentialService } from './credentialService.js';
 import { IntegrationService } from './integrationService.js';
+import { AutoIngestService } from './autoIngestService.js';
 
 export interface ServiceContainer {
   config: ServerConfig;
@@ -18,12 +19,13 @@ export interface ServiceContainer {
   artboards: ArtboardService;
   credentials: CredentialService;
   integrations: IntegrationService;
+  autoIngest: AutoIngestService;
   close(): void;
 }
 
 export function createServiceContainer(
   config: ServerConfig,
-  options?: { externalNotifyUrl?: string; integrationHomeDir?: string }
+  options?: { externalNotifyUrl?: string; integrationHomeDir?: string; startAutoIngest?: boolean }
 ): ServiceContainer {
   const database = new ArtDockDatabase(config.dbPath);
   const eventBus = new AppEventBus(options?.externalNotifyUrl);
@@ -33,6 +35,10 @@ export function createServiceContainer(
   const artboards = new ArtboardService(database.db, eventBus);
   const credentials = new CredentialService(database.db, config.keyPath, eventBus);
   const integrations = new IntegrationService(config, { homeDir: options?.integrationHomeDir });
+  const autoIngest = new AutoIngestService(config, assets, folders, {
+    homeDir: options?.integrationHomeDir,
+    startWatcher: Boolean(options?.startAutoIngest),
+  });
 
   return {
     config,
@@ -44,7 +50,9 @@ export function createServiceContainer(
     artboards,
     credentials,
     integrations,
+    autoIngest,
     close() {
+      autoIngest.stop();
       database.close();
     },
   };

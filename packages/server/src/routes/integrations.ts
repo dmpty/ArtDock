@@ -15,14 +15,22 @@ export function registerIntegrationRoutes(app: FastifyInstance, services: Servic
   });
 
   app.post('/api/integrations/install', async (req, reply) => {
-    const body = (req.body as { targets?: IntegrationTarget[]; transport?: McpTransportMode }) ?? {};
+    const body = (req.body as {
+      targets?: IntegrationTarget[];
+      transport?: McpTransportMode;
+      installRules?: boolean;
+      installHooks?: boolean;
+    }) ?? {};
     const targets = parseTargets(body.targets);
     const transport: McpTransportMode = body.transport === 'http' ? 'http' : 'stdio';
     if (targets.length === 0) {
       return reply.code(400).send({ error: '仅支持 antigravity 或 codex 目标客户端' });
     }
     try {
-      const result = services.integrations.install(targets, transport);
+      const result = services.integrations.install(targets, transport, {
+        installRules: body.installRules,
+        installHooks: body.installHooks,
+      });
       const report = await services.integrations.doctor();
       return { ...result, report };
     } catch (err) {
