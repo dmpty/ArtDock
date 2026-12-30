@@ -23,6 +23,7 @@ import type {
 } from '@artdock/shared';
 import { assetFileUrl, formatBytes } from '../api/client';
 import { isPreviewableFormat } from '../utils/previewFormats';
+import type { PreviewCard } from '../preview/scene';
 import {
   MIME_ASSET,
   MIME_FOLDER,
@@ -45,10 +46,42 @@ const REVIEW_STATUS_BADGE: Record<AssetReviewStatus, { label: string; cls: strin
   archived: { label: '归档', cls: 'bg-slate-800/85 text-slate-400 ring-slate-700/40' },
 };
 
+function ModelCover({ cover }: { cover: NonNullable<PreviewCard['cover']> }) {
+  const [hoverFrame, setHoverFrame] = useState<number>();
+  const [ratio, setRatio] = useState(1);
+  const columns = cover.columns ?? 1;
+  const frame = hoverFrame ?? cover.frame ?? 1;
+  const src = assetFileUrl(cover.assetId);
+  if (!ratio) return null;
+  return (
+    <div
+      className="absolute inset-0 flex items-center justify-center overflow-hidden bg-slate-900"
+      title={columns > 1 ? '左右移动查看分帧，点击播放 3D 组合' : '点击查看 3D 预览'}
+      onPointerMove={columns > 1 ? (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        setHoverFrame(Math.max(1, Math.min(columns, 1 + Math.floor(x * columns))));
+      } : undefined}
+      onPointerLeave={() => setHoverFrame(undefined)}
+    >
+      <div className="h-full max-w-full overflow-hidden" style={{ aspectRatio: ratio }}>
+        <img
+          loading="lazy" draggable={false} src={src} alt=""
+          className="pointer-events-none h-full max-w-none object-contain"
+          onLoad={(e) => setRatio(e.currentTarget.naturalWidth / columns / e.currentTarget.naturalHeight)}
+          onError={() => setRatio(0)}
+          style={{ width: `${columns * 100}%`, transform: `translateX(${(1 - frame) * 100 / columns}%)` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 interface AssetGridProps {
   title: string;
   subtitle?: string;
   assets: AssetSummary[];
+  previewCards: ReadonlyMap<string, PreviewCard>;
   subcategories: SubcategoryRecord[];
   folders: VirtualFolder[];
   activeFolderId?: string | null;
@@ -67,7 +100,7 @@ interface AssetGridProps {
     folderId: string,
     opts: { parentId: string | null; beforeFolderId?: string | null; afterFolderId?: string | null }
   ) => Promise<void>;
-  onSelectAsset: (asset: AssetSummary) => void;
+  onSelectAsset: (asset: AssetSummary, recording?: boolean) => void;
   onContextMenuAsset: (e: React.MouseEvent, asset: AssetSummary) => void;
   onExportAsset: (asset: AssetSummary) => void;
   onTrashAsset: (asset: AssetSummary) => void;
@@ -77,6 +110,7 @@ export function AssetGrid({
   title,
   subtitle,
   assets,
+  previewCards,
   subcategories,
   folders,
   activeFolderId,
@@ -118,6 +152,21 @@ export function AssetGrid({
     [assets, previewOnly]
   );
   const hiddenCount = assets.length - visibleAssets.length;
+
+  const recordingButton = (asset: AssetSummary) => previewCards.get(asset.id)?.recording && (
+    <button
+      type="button"
+      title={`播放实机录像 · ${asset.displayName}`}
+      aria-label={`播放实机录像 · ${asset.displayName}`}
+      className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-1 text-[12px] font-medium whitespace-nowrap text-emerald-200 ring-1 ring-emerald-400/25 hover:bg-emerald-500/30"
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelectAsset(asset, true);
+      }}
+    >
+      <Film size={13} />实机录像
+    </button>
+  );
 
   const subMap = useMemo(() => new Map(subcategories.map((s) => [s.id, s])), [subcategories]);
   const folderMap = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
@@ -484,6 +533,7 @@ export function AssetGrid({
             {visibleAssets.map((asset) => {
               const sub = subMap.get(asset.subcategoryId);
               const lineageTotal = asset.upstreamIds.length + asset.downstreamCount;
+              const preview = previewCards.get(asset.id);
               return (
                 <div
                   key={asset.id}
@@ -527,6 +577,10 @@ export function AssetGrid({
                         <span className="mt-1.5 rounded bg-brand-500/20 px-2 py-0.5 font-mono text-[12px] uppercase">
                           3D {asset.ext}
                         </span>
+                        {preview?.cover && <ModelCover key={preview.cover.assetId} cover={preview.cover} />}
+                        {preview?.recording && (
+                          <div className="absolute top-3 left-3 z-10">{recordingButton(asset)}</div>
+                        )}
                       </div>
                     )}
 
@@ -597,11 +651,12 @@ export function AssetGrid({
 
                   {/* Card Footer */}
                   <div className="flex flex-1 flex-col justify-between px-3 py-2.5">
-                    <div className="truncate text-xs font-medium text-slate-100" title={asset.displayName}>
+                    <div className={`${preview?.cover ? 'line-clamp-2' : 'truncate'} text-xs font-medium text-slate-100`} title={asset.displayName}>
                       {asset.displayName}
                     </div>
                     <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-slate-500">
                       <span>
+                        {preview?.cover && <span className="mr-1.5 font-mono uppercase">{asset.ext.slice(1)}</span>}
                         {asset.width && asset.height
                           ? `${asset.width}×${asset.height}`
                           : formatBytes(asset.fileSize)}
@@ -673,7 +728,9 @@ export function AssetGrid({
                     }}
                     className="cursor-pointer transition-colors hover:bg-brand-500/5"
                   >
-                    <td className="px-4 py-2.5 font-medium text-slate-100">{asset.displayName}</td>
+                    <td className="px-4 py-2.5 font-medium text-slate-100">
+                      <div className="flex flex-wrap items-center gap-2">{asset.displayName}{recordingButton(asset)}</div>
+                    </td>
                     <td className="px-4 py-2.5 text-slate-300">
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[12px]">
                         {subMap.get(asset.subcategoryId)?.name ?? asset.majorCategory}

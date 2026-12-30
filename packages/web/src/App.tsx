@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import {
   MAJOR_CATEGORIES,
@@ -8,6 +8,7 @@ import {
   type VirtualFolder,
 } from '@artdock/shared';
 import { api, subscribeAppEvents } from './api/client';
+import { previewCards } from './preview/scene';
 import { Sidebar, type LibraryFilter, type NavSection } from './components/Sidebar';
 import { AssetGrid } from './components/AssetGrid';
 import { ContextMenu } from './components/ContextMenu';
@@ -25,6 +26,7 @@ function readInitialRoute(): {
   section: NavSection;
   artboardId: string | null;
   assetId: string | null;
+  recording?: boolean;
 } {
   if (typeof window === 'undefined') {
     return { section: 'library', artboardId: null, assetId: null };
@@ -42,7 +44,7 @@ function readInitialRoute(): {
   if (artboardId) {
     section = 'artboard';
   }
-  return { section, artboardId, assetId };
+  return { section, artboardId, assetId, recording: params.get('preview') === 'recording' };
 }
 
 export function App() {
@@ -54,7 +56,9 @@ export function App() {
   const [subcategories, setSubcategories] = useState<SubcategoryRecord[]>([]);
   const [folders, setFolders] = useState<VirtualFolder[]>([]);
   const [allAssets, setAllAssets] = useState<AssetSummary[]>([]);
+  const cards = useMemo(() => previewCards(allAssets), [allAssets]);
   const [filteredAssets, setFilteredAssets] = useState<AssetSummary[]>([]);
+  const listRequest = useRef(0);
   const [trashedAssets, setTrashedAssets] = useState<AssetSummary[]>([]);
 
   // Modals & Menus
@@ -64,7 +68,12 @@ export function App() {
   const [deletingFolderCascade, setDeletingFolderCascade] = useState(false);
   const [deletingFolderBusy, setDeletingFolderBusy] = useState(false);
   const [deletingFolderError, setDeletingFolderError] = useState<string | null>(null);
-  const [previewAssetId, setPreviewAssetId] = useState<string | null>(initialRoute.assetId);
+  const [previewAssetId, setAssetId] = useState<string | null>(initialRoute.assetId);
+  const [previewRecording, setPreviewRecording] = useState(Boolean(initialRoute.recording));
+  const setPreviewAssetId = useCallback((id: string | null, recording = false) => {
+    setAssetId(id);
+    setPreviewRecording(recording);
+  }, []);
   const [exportAsset, setExportAsset] = useState<AssetSummary | null>(null);
   const [openArtboardId, setOpenArtboardId] = useState<string | null>(initialRoute.artboardId);
   const [contextMenu, setContextMenu] = useState<{
@@ -95,6 +104,7 @@ export function App() {
   }, []);
 
   const reloadFilteredAssets = useCallback(async () => {
+    const request = ++listRequest.current;
     const list = await api.listAssets({
       majorCategory: filter.majorCategory,
       subcategoryId: filter.subcategoryId,
@@ -102,7 +112,8 @@ export function App() {
       search: search.trim() || undefined,
       trashed: false,
     });
-    setFilteredAssets(list);
+    // A slow full-library response can arrive after the user selects a 3D category.
+    if (request === listRequest.current) setFilteredAssets(list);
   }, [filter.majorCategory, filter.subcategoryId, filter.folderId, search]);
 
   const reloadAll = useCallback(async () => {
@@ -128,23 +139,24 @@ export function App() {
       params.set('section', section);
     }
     if (previewAssetId) params.set('assetId', previewAssetId);
+    if (previewAssetId && previewRecording) params.set('preview', 'recording');
     const qs = params.toString();
     const nextUrl = `${pathname}${qs ? `?${qs}` : ''}`;
     if (window.location.pathname + window.location.search !== nextUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [section, openArtboardId, previewAssetId]);
+  }, [section, openArtboardId, previewAssetId, previewRecording]);
 
   useEffect(() => {
     const onPopState = () => {
       const route = readInitialRoute();
       setSection(route.section);
       setOpenArtboardId(route.artboardId);
-      setPreviewAssetId(route.assetId);
+      setPreviewAssetId(route.assetId, route.recording);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [setPreviewAssetId]);
 
   // Subscribe to real-time SSE events (including AI MCP changes!)
   useEffect(() => {
@@ -359,6 +371,7 @@ export function App() {
             title={headerInfo.title}
             subtitle={headerInfo.subtitle}
             assets={filteredAssets}
+            previewCards={cards}
             subcategories={subcategories}
             folders={folders}
             activeFolderId={filter.folderId ?? null}
@@ -372,7 +385,7 @@ export function App() {
             onDropFiles={handleDropFiles}
             onDropAssetOnFolder={handleDropAssetOnFolder}
             onMoveFolder={handleMoveFolder}
-            onSelectAsset={(asset) => setPreviewAssetId(asset.id)}
+            onSelectAsset={(asset, recording) => setPreviewAssetId(asset.id, recording)}
             onContextMenuAsset={(e, asset) =>
               setContextMenu({ x: e.clientX, y: e.clientY, asset })
             }
@@ -452,7 +465,10 @@ export function App() {
 
       {previewAssetId && (
         <AssetPreviewModal
+          key={previewAssetId}
           assetId={previewAssetId}
+          previewRecording={previewRecording}
+          onPreviewRecording={setPreviewRecording}
           allAssets={allAssets}
           subcategories={subcategories}
           folders={folders}

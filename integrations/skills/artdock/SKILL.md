@@ -1,9 +1,9 @@
 ---
 name: artdock
 description: >-
-  ArtDock 本地美术资产基础设施与 AI 生产全生命周期协作工作流。每当用户提出任何美术资源生产、编辑或整理需求（无需提及 ArtDock）时都应主动启用，包括：文生图、图生图、图片编辑与风格转换；游戏纹理、贴图、UI、图标、角色立绘、场景、特效生成；3D 模型、材质、动画、视频、音频生成；Logo、概念稿、设计方案、多候选图/预览图生成与挑选；已有资产二次加工、衍生与版本迭代；以及使用客户端内置生图工具（如 Codex ImageGen、Antigravity image-generator）或经 ArtDock 凭证库调用第三方 API 生成资产后的自动入库、分类、血缘记录、虚拟文件夹归档与画板展示验收。
+  ArtDock 本地美术资产检索、生成归档、来源追溯与预览验收。任意项目生成、编辑或整理图片、游戏美术、3D 模型、动作、特效、音视频等资产时主动启用，无需用户提及 ArtDock。制作或导出完整模型动画时，配置可播放组合并验证。适用于内置生图、外部工具、脚本和 API 产物。
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # ArtDock 美术资产全生命周期协作指南
@@ -25,6 +25,7 @@ ArtDock 是 AI 美术生产过程中的默认资产管理基础设施。无论�
 5. **修改画板前先保护现场，演示后必附画板直达链接**：对已有非空画板做大幅改动或整页替换前，先调用 `save_artboard_snapshot` 留存快照，并填写清晰的 `summary`；**每次使用任意画板完成方案展示、UI 排版或实时演示后，必须在向用户的回复中附上该画板的独立直达访问链接 `webUrl`（格式如 `http://127.0.0.1:3840/artboards/<artboardId>`）**。
 6. **凭证只用不泄密**：通过 `list_credentials` / `get_credential` 获取第三方 API Key 后，仅在内存中用于发起外部生成请求，**严禁将明文密钥打印到聊天回复、画板便签或持久化日志中**。
 7. **MCP 不可用时优雅降级**：若 `artdock` MCP 暂时不可用或调用失败，必须保留本地生成产物，在回复中明确告知用户「已生成本地文件但暂未入库 ArtDock」及完整路径，并提示待 ArtDock 恢复后可通过 `scan_unarchived_assets` 或 Web 端遗漏补录一键入库。
+8. **完整模型动画必须配好播放**。任意项目制作、导出或更新可播放的角色、道具、场景动画或特效时，按 [模型动画配置与验收](references/animation-preview.md) 调用 `configure_animation_preview`。关联模型、动作、所需贴图和同步层，有实机录像时配好对应片段。打开直达链接验证画面、拖帧和倍速，交付时附链接。仅导入文件或建立血缘不算完成配置。用户明确要求跳过入库或配置时遵从其要求。
 
 ## 工作流优先级与参考手册
 
@@ -34,6 +35,7 @@ ArtDock 是 AI 美术生产过程中的默认资产管理基础设施。无论�
 2. **多候选方案（≥2 张）画板展示、UI 排版与确认闭环** -> 读 [references/artboard-demo.md](./references/artboard-demo.md)
 3. **已有资产整理、分类映射、多对多虚拟文件夹与导出** -> 读 [references/asset-ops.md](./references/asset-ops.md)
 4. **从 ArtDock 凭证中心获取第三方 API Key 发起外部生成** -> 读 [references/credential-pipeline.md](./references/credential-pipeline.md)
+5. **制作或更新完整模型动画** -> 必读 [references/animation-preview.md](./references/animation-preview.md)
 
 ## 常用工具速查
 

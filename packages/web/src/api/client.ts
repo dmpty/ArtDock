@@ -141,6 +141,7 @@ export const api = {
       tags?: string[];
       provenance?: Partial<AssetProvenance>;
       copyright?: Partial<AssetCopyright>;
+      extra?: Record<string, unknown>;
       sourceAssetIds?: string[];
     }
   ) => request<AssetDetail>(`/api/assets/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),

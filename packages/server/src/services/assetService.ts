@@ -6,6 +6,8 @@ import mime from 'mime-types';
 import {
   defaultSubcategoryForMajor,
   detectMajorCategory,
+  previewIssue,
+  validScene,
   type ArtboardBriefRef,
   type AssetBriefRef,
   type AssetCopyright,
@@ -18,6 +20,8 @@ import {
 } from '@artdock/shared';
 import type { ServerConfig } from '../config.js';
 import type { AppEventBus } from './eventBus.js';
+
+export class PreviewConfigError extends Error {}
 
 interface AssetRow {
   id: string;
@@ -821,6 +825,25 @@ export class AssetService {
     const existing = this.getAssetSummary(id);
     if (!existing) {
       throw new Error(`资产不存在: ${id}`);
+    }
+
+    const { preview3d, preview3dScenes } = patch.extra ?? {};
+    if (preview3d != null || preview3dScenes != null) {
+      const references = new Map<string, AssetSummary | null>();
+      const lookup = (assetId: string) => {
+        if (!references.has(assetId)) references.set(assetId, this.getAssetSummary(assetId));
+        return references.get(assetId);
+      };
+      const validate = (value: unknown, chapter: boolean) => {
+        if (!validScene(value)) throw new PreviewConfigError('预览组合无效，请检查版本、模型、帧率和起止帧。');
+        const issue = previewIssue(value, id, lookup, chapter);
+        if (issue) throw new PreviewConfigError(issue);
+      };
+      if (preview3d != null) validate(preview3d, false);
+      if (preview3dScenes != null) {
+        if (!Array.isArray(preview3dScenes)) throw new PreviewConfigError('录像分段必须是数组。');
+        for (const chapter of preview3dScenes) validate(chapter, true);
+      }
     }
 
     let majorCategory = patch.majorCategory ?? existing.majorCategory;

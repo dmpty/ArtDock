@@ -1,5 +1,7 @@
 # ArtDock 资产入库、分类与血缘整理手册
 
+若整理或更新的资产构成完整模型动画，按 [模型动画配置与验收](./animation-preview.md) 同步配置可播放预览。组合关联与生成血缘分别维护。
+
 > 若本次任务包含「生成/编辑新美术资产」，请优先遵循 [generation-archive.md](./generation-archive.md) 的 10 步主流程，本手册提供分类映射、去重、虚拟文件夹与导出的细节参考。
 
 ## 1. 导入策略与防重（`import_local_asset` / `check_asset_exists`）

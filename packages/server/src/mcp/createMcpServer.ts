@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { MAJOR_CATEGORIES } from '@artdock/shared';
+import { MAJOR_CATEGORIES, type PreviewScene } from '@artdock/shared';
 import type { ServiceContainer } from '../services/container.js';
 
 const MajorCategorySchema = z.enum(['2d', '3d', 'video', 'audio']);
@@ -90,9 +90,13 @@ function errText(err: unknown) {
   };
 }
 
-function buildArtboardWebUrl(services: ServiceContainer, artboardId: string): string {
+function webOrigin(services: ServiceContainer): string {
   const host = services.config.host === '0.0.0.0' ? '127.0.0.1' : services.config.host;
-  return `http://${host}:${services.config.port}/artboards/${encodeURIComponent(artboardId)}`;
+  return `http://${host}:${services.config.port}`;
+}
+
+function buildArtboardWebUrl(services: ServiceContainer, artboardId: string): string {
+  return `${webOrigin(services)}/artboards/${encodeURIComponent(artboardId)}`;
 }
 
 export function createArtDockMcpServer(services: ServiceContainer): McpServer {
@@ -327,6 +331,47 @@ export function createArtDockMcpServer(services: ServiceContainer): McpServer {
         const detail = services.assets.getAssetDetail(assetId);
         if (!detail) return errText(`资产不存在: ${assetId}`);
         return okJson(detail);
+      } catch (err) {
+        return errText(err);
+      }
+    }
+  );
+
+  server.tool(
+    'configure_animation_preview',
+    '为完整模型动画配置可播放的 3D 组合，支持内嵌片段、外部动作、同步层、贴图与实机录像。校验资产依赖并返回预览直达链接。仅替换当前资产的 extra.preview3d，播放效果需打开链接验证。',
+    {
+      assetId: z.string().min(1).describe('组合入口，须为下列模型或动作之一'),
+      fps: z.number().positive().max(1000).optional().describe('3D 时间轴帧率，未知时省略'),
+      layers: z.array(z.object({
+        modelId: z.string().min(1).describe('带网格的 3D 模型资产 ID'),
+        motionId: z.string().min(1).optional().describe('外部动作资产 ID，使用内嵌动画时省略'),
+        clipIndex: z.number().int().nonnegative().optional().describe('动画片段索引，从 0 开始'),
+        offsetFrames: z.number().int().nonnegative().optional().describe('相对时间轴起点的延迟帧数'),
+        textureId: z.string().min(1).optional().describe('可选颜色贴图资产 ID'),
+        rampId: z.string().min(1).optional().describe('可选卡通光照明暗带资产 ID'),
+      }).strict()).min(1).describe('第一层为主模型，后续层按各自骨架同步播放'),
+      cover: z.object({
+        assetId: z.string().min(1).describe('可选的库内封面图片或横向分帧图 ID'),
+        columns: z.number().int().positive().optional().describe('等宽横向帧数，单图省略'),
+        frame: z.number().int().positive().optional().describe('默认显示第几帧，从 1 开始'),
+      }).strict().optional(),
+      recording: z.object({
+        assetId: z.string().min(1).describe('真实引擎录像资产 ID'),
+        fps: z.number().positive().max(1000).describe('录制文件的帧率'),
+        startFrame: z.number().int().positive().describe('起始帧，首帧为 1'),
+        endFrame: z.number().int().positive().optional().describe('结束帧，包含该帧，默认至片尾'),
+      }).strict().optional(),
+    },
+    async ({ assetId, ...config }) => {
+      try {
+        const preview3d: PreviewScene = { version: 1, ...config };
+        services.assets.updateAssetMetadata(assetId, { extra: { preview3d }, actor: 'mcp' });
+        const webUrl = `${webOrigin(services)}/?assetId=${encodeURIComponent(assetId)}`;
+        return okJson({
+          assetId, preview3d, webUrl,
+          recordingWebUrl: preview3d.recording ? `${webUrl}&preview=recording` : undefined,
+        });
       } catch (err) {
         return errText(err);
       }

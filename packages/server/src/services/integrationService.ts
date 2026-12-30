@@ -20,9 +20,9 @@ const CODEX_END_MARKER = '# <<< artdock-mcp:end';
 const RULE_START_PREFIX = '<!-- artdock-rule:start';
 const RULE_END_MARKER = '<!-- artdock-rule:end -->';
 
-export const LATEST_RULE_VERSION = '2.1.0';
+export const LATEST_RULE_VERSION = '2.2.0';
 export const LATEST_HOOK_VERSION = '2.0.0';
-const DEFAULT_SKILL_VERSION = '2.1.0';
+const DEFAULT_SKILL_VERSION = '2.2.0';
 
 function toPosixPath(p: string): string {
   return p.replace(/\\/g, '/');
@@ -286,6 +286,7 @@ export class IntegrationService {
     }
     return [
       '## ArtDock 美术资产默认工作流',
+      '各项目制作完整模型动画时，用 configure_animation_preview 配置模型、动作、贴图、同步层及已有实机片段，验证播放、拖帧和变速后附预览链接。',
       '每当产出有实际美术价值的 2D/3D/视频/音频资产时（无需提及 ArtDock），除非用户明确拒绝，交付前按 artdock Skill 调用 import_local_asset 入库、ensure_virtual_folder_path 按项目归档；多方案调用 create_candidate_showcase_artboard 上画板并附 webUrl。',
     ].join('\n\n');
   }

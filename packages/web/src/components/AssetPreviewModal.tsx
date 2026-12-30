@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -8,6 +8,8 @@ import {
   Folder,
   GitBranch,
   Layers,
+  PanelRightClose,
+  PanelRightOpen,
   Plus,
   Save,
   ShieldCheck,
@@ -30,11 +32,14 @@ import {
   type VirtualFolder,
 } from '@artdock/shared';
 import { api, assetFileUrl, formatBytes } from '../api/client';
-import { ThreePreview } from './ThreePreview';
 import { AudioWaveform } from './AudioWaveform';
+
+const ThreePreview = lazy(() => import('./ThreePreview').then(({ ThreePreview }) => ({ default: ThreePreview })));
 
 interface AssetPreviewModalProps {
   assetId: string;
+  previewRecording: boolean;
+  onPreviewRecording: (recording: boolean) => void;
   allAssets: AssetSummary[];
   subcategories: SubcategoryRecord[];
   folders: VirtualFolder[];
@@ -67,6 +72,8 @@ const REVIEW_STATUS_LABELS: Record<AssetReviewStatus, string> = {
 
 export function AssetPreviewModal({
   assetId,
+  previewRecording,
+  onPreviewRecording,
   allAssets,
   subcategories,
   folders,
@@ -81,6 +88,7 @@ export function AssetPreviewModal({
   const [tab, setTab] = useState<'basic' | 'lineage' | 'copyright'>('basic');
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  const [hideInspector, setHideInspector] = useState(() => window.innerWidth < 1040);
 
   // 2D preview controls
   const [zoom, setZoom] = useState(1);
@@ -127,6 +135,8 @@ export function AssetPreviewModal({
 
   const subOptions = subcategories.filter((s) => s.majorCategory === majorCategory && !s.isHidden);
   const fileUrl = assetFileUrl(detail.id);
+  const is3D = detail.majorCategory === '3d';
+  const expanded = is3D && hideInspector;
 
   const handleSave = async () => {
     setSaving(true);
@@ -183,10 +193,11 @@ export function AssetPreviewModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in bg-slate-950/80 p-4 backdrop-blur-md">
-      <div className="flex h-[90vh] w-full max-w-7xl overflow-hidden animate-pop-in rounded-2xl border border-slate-700/60 bg-slate-900 shadow-2xl shadow-black/50">
+    <div role="dialog" aria-modal="true" aria-label={detail.displayName}
+      className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in bg-slate-950/80 p-4 backdrop-blur-md">
+      <div className={`flex h-[90vh] w-full overflow-hidden animate-pop-in rounded-2xl border border-slate-700/60 bg-slate-900 shadow-2xl shadow-black/50 ${expanded ? 'max-w-[96rem]' : 'max-w-7xl'}`}>
         {/* Left: Preview Stage */}
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden border-r border-slate-800 bg-slate-950">
+        <div className={`relative min-w-0 flex-1 flex-col overflow-hidden border-r border-slate-800 bg-slate-950 ${is3D && !expanded ? 'hidden md:flex' : 'flex'}`}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-800/80 bg-slate-900/70 px-4 py-3">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <span className="shrink-0 rounded-md bg-brand-500/20 px-2 py-0.5 text-[13px] font-semibold text-brand-200 uppercase ring-1 ring-brand-500/25">
@@ -196,6 +207,16 @@ export function AssetPreviewModal({
               <span className="hidden truncate text-xs text-slate-500 2xl:inline">({detail.originalFilename})</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
+              {is3D && (
+                <button
+                  type="button"
+                  title={expanded ? '展开属性' : '收起属性'}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  onClick={() => setHideInspector(!hideInspector)}
+                >
+                  {expanded ? <PanelRightOpen size={17} /> : <PanelRightClose size={17} />}
+                </button>
+              )}
               {detail.majorCategory === '2d' && (
                 <>
                   <button
@@ -247,6 +268,11 @@ export function AssetPreviewModal({
               >
                 <Trash2 className="h-4 w-4" />
               </button>
+              {expanded && (
+                <button title="关闭预览" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+                  <X size={19} />
+                </button>
+              )}
             </div>
           </div>
 
@@ -270,7 +296,17 @@ export function AssetPreviewModal({
               </div>
             )}
 
-            {detail.majorCategory === '3d' && <ThreePreview url={fileUrl} ext={detail.ext} />}
+            {is3D && (
+              <Suspense fallback={<div className="grid h-full place-items-center text-slate-400">正在加载预览器…</div>}>
+                <ThreePreview
+                  asset={detail}
+                  assets={allAssets}
+                  recording={previewRecording}
+                  onRecordingChange={onPreviewRecording}
+                  onUpdated={onUpdated}
+                />
+              </Suspense>
+            )}
 
             {detail.majorCategory === 'video' && (
               <div className="flex h-full w-full flex-col items-center justify-center bg-black p-6">
@@ -326,7 +362,8 @@ export function AssetPreviewModal({
         </div>
 
         {/* Right: Logical Metadata, Lineage & Copyright Inspector */}
-        <div className="flex w-[440px] max-w-[60%] shrink-0 flex-col bg-slate-900">
+        <div className={`${expanded ? 'hidden' : 'flex'} ${is3D ? 'w-full md:w-[420px] md:max-w-[52%]' : 'w-[440px] max-w-[60%]'} shrink-0 flex-col bg-slate-900`}>
+          {is3D && <button className="bg-slate-800 py-2 text-xs text-brand-200 md:hidden" onClick={() => setHideInspector(true)}>返回预览</button>}
           <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
             <div className="flex gap-1">
               {[
@@ -351,7 +388,7 @@ export function AssetPreviewModal({
                 );
               })}
             </div>
-            <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
+            <button title="关闭预览" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </div>

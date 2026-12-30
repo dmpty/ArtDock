@@ -50,9 +50,11 @@
      - `copyright`：仅在明确已知授权范围时填写，**禁止编造**。
 8. **建立血缘关系（二次加工/参考图必做）**
    - 若本次生成参考了资产库中的已有资产（图生图、局部重绘、风格转换、高清放大、2D 转 3D、基于旧版修改等），必须在 `import_local_asset` 时传入 `sourceReferences: [{ assetId, relationNote }]`（或导入后调用 `add_asset_reference`），清晰注明关系（如 `卡通风格转换`、`基于 v1 细化纹理`）。
-9. **多方案自动上画板验收**
+9. **配置动画预览与多方案验收**
+   - 任意项目产出完整可播放的模型动画时，按 [animation-preview.md](./animation-preview.md) 调用 `configure_animation_preview`。角色、道具、场景和多层特效都适用，内嵌动画也要选好默认片段。若有实机录像，关联真实帧区间。不要止于入库、血缘或静态截图。
    - 当本轮生成了 **2 个及以上**候选方案、示例图或设计稿供用户挑选时，按 [artboard-demo.md](./artboard-demo.md) 调用 `create_candidate_showcase_artboard` 创建或更新项目画板（4 张图自动按 2×2 排版、标注 A/B/C/D 与说明），获取 `webUrl`。
 10. **验证结果后再向用户交付**
+    - 有模型动画时，打开预览链接检查网格、动作、贴图、分层同步、拖帧与倍速。附上组合及已有实机片段的直达链接，明确未验证项或缺失依赖。
     - 核对每个资产的返回 `id`（以及 `deduplicated` 状态）与画板 `webUrl` 后再回复用户。
     - **保留对话中的图片预览能力**（不要因为入了 ArtDock 就不展示图片），同时附上简洁的入库摘要（资产名称、分类、虚拟文件夹路径）与画板访问链接。
     - 用户确认选用某方案后，调用 `update_asset_metadata` 将入选资产更新为 `reviewStatus: "selected"`（标签同步 `已选用`）、其余候选更新为 `reviewStatus: "rejected"`（标签同步 `未采用`），保留所有历史版本。

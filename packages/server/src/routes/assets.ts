@@ -8,6 +8,7 @@ import type {
   StorageMode,
 } from '@artdock/shared';
 import type { ServiceContainer } from '../services/container.js';
+import { PreviewConfigError } from '../services/assetService.js';
 
 export function registerAssetRoutes(app: FastifyInstance, services: ServiceContainer): void {
   app.get('/api/assets', async (req) => {
@@ -208,7 +209,7 @@ export function registerAssetRoutes(app: FastifyInstance, services: ServiceConta
     try {
       return services.assets.updateAssetMetadata(id, body);
     } catch (err) {
-      return reply.code(404).send({ error: (err as Error).message });
+      return reply.code(err instanceof PreviewConfigError ? 400 : 404).send({ error: (err as Error).message });
     }
   });
 

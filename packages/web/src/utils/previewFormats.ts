@@ -1,10 +1,4 @@
-import type { AssetSummary } from '@artdock/shared';
-
-export const SUPPORTED_3D_EXTS: ReadonlySet<string> = new Set(['.glb', '.gltf', '.obj', '.fbx', '.stl']);
-
-const IMAGE_EXTS = new Set([
-  '.png', '.apng', '.jpg', '.jpeg', '.jfif', '.webp', '.gif', '.svg', '.bmp', '.avif', '.ico',
-]);
+import { IMAGE_EXTS, SUPPORTED_3D_EXTS, type AssetSummary } from '@artdock/shared';
 
 // Uploads may have a generic MIME type or a platform-specific alias.
 const MEDIA_TYPES: Record<string, string> = {
