@@ -6,14 +6,13 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { Box, Grid3X3, Pause, Play, RotateCcw, Sun } from 'lucide-react';
+import { SUPPORTED_3D_EXTS } from '../utils/previewFormats';
 
 interface ThreePreviewProps {
   url: string;
   ext: string;
   compact?: boolean;
 }
-
-const SUPPORTED_3D_EXTS = new Set(['.glb', '.gltf', '.obj', '.fbx', '.stl']);
 
 export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -67,7 +66,8 @@ export function ThreePreview({ url, ext, compact = false }: ThreePreviewProps) {
     const lower = ext.toLowerCase();
     if (!SUPPORTED_3D_EXTS.has(lower)) {
       setLoading(false);
-      setError(`当前浏览器 WebGL 暂不支持直接渲染 ${ext.toUpperCase()} 格式（支持 GLB / GLTF / OBJ / FBX / STL）`);
+      const formats = Array.from(SUPPORTED_3D_EXTS, (value) => value.slice(1).toUpperCase()).join(' / ');
+      setError(`当前浏览器 WebGL 暂不支持直接渲染 ${ext.toUpperCase()} 格式（支持 ${formats}）`);
       return;
     }
 

@@ -3,6 +3,7 @@ import {
   Box,
   ChevronRight,
   Download,
+  EyeOff,
   Film,
   Folder,
   GitBranch,
@@ -21,6 +22,7 @@ import type {
   VirtualFolder,
 } from '@artdock/shared';
 import { assetFileUrl, formatBytes } from '../api/client';
+import { isPreviewableFormat } from '../utils/previewFormats';
 import {
   MIME_ASSET,
   MIME_FOLDER,
@@ -30,6 +32,8 @@ import {
   readDraggedFolder,
   setActiveDrag,
 } from '../utils/dnd';
+
+const PREVIEW_ONLY_KEY = 'artdock.library.previewOnly';
 
 const REVIEW_STATUS_BADGE: Record<AssetReviewStatus, { label: string; cls: string }> = {
   selected: { label: '已选用', cls: 'bg-emerald-500/20 text-emerald-200 ring-emerald-500/35' },
@@ -89,9 +93,31 @@ export function AssetGrid({
   onTrashAsset,
 }: AssetGridProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [previewOnly, setPreviewOnly] = useState(() => {
+    try {
+      return window.localStorage.getItem(PREVIEW_ONLY_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [draggingOver, setDraggingOver] = useState(false);
   const [hoverTargetFolderId, setHoverTargetFolderId] = useState<string | null>(null);
   const [hoverDropKind, setHoverDropKind] = useState<'asset' | 'folder' | null>(null);
+
+  const changePreviewOnly = (enabled: boolean) => {
+    setPreviewOnly(enabled);
+    try {
+      window.localStorage.setItem(PREVIEW_ONLY_KEY, String(enabled));
+    } catch {
+      // The switch still works when browser storage is disabled.
+    }
+  };
+
+  const visibleAssets = useMemo(
+    () => (previewOnly ? assets.filter(isPreviewableFormat) : assets),
+    [assets, previewOnly]
+  );
+  const hiddenCount = assets.length - visibleAssets.length;
 
   const subMap = useMemo(() => new Map(subcategories.map((s) => [s.id, s])), [subcategories]);
   const folderMap = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
@@ -220,7 +246,7 @@ export function AssetGrid({
     >
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/70 bg-slate-950/40 px-7 py-4 backdrop-blur">
-        <div>
+        <div className="min-w-0 grow basis-72">
           {breadcrumbChain.length > 0 && (
             <nav className="mb-1.5 flex flex-wrap items-center gap-1 text-[12px] text-slate-400">
               <button
@@ -265,28 +291,49 @@ export function AssetGrid({
               })}
             </nav>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold tracking-wide text-slate-50">{title}</h1>
-            <span className="rounded-full bg-brand-500/15 px-2.5 py-0.5 text-[13px] text-brand-200 tabular-nums ring-1 ring-brand-500/20">
+            <span
+              role="status"
+              className="rounded-full bg-brand-500/15 px-2.5 py-0.5 text-[13px] text-brand-200 tabular-nums ring-1 ring-brand-500/20"
+            >
               {activeFolder && childFolders.length > 0
-                ? `总计 ${activeFolder.assetCount} 项 · 本级 ${assets.length} 项`
-                : `${assets.length} 项`}
+                ? `总计 ${activeFolder.assetCount} 项 · 本级 ${visibleAssets.length} 项`
+                : `${visibleAssets.length} 项`}
+              {hiddenCount > 0 && ` · 已隐藏 ${hiddenCount} 项`}
             </span>
           </div>
           {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
+        <div className="flex w-full flex-wrap items-center gap-2.5 lg:w-auto">
+          <div className="relative w-full lg:w-64 2xl:w-72">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="搜索名称、标签、Prompt、版权..."
-              className="w-60 rounded-xl border xl:w-72 border-slate-700/70 bg-slate-900/80 py-2 pr-3 pl-9 text-xs text-slate-100 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none"
+              placeholder="搜索名称、标签、Prompt、版权"
+              className="w-full rounded-xl border border-slate-700/70 bg-slate-900/80 py-2 pr-3 pl-9 text-xs text-slate-100 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none"
             />
           </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={previewOnly}
+            title="按文件格式筛选，隐藏不支持预览的资产"
+            onClick={() => changePreviewOnly(!previewOnly)}
+            className="group flex h-10 items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-900/80 px-3 text-xs whitespace-nowrap text-slate-300 hover:border-slate-600 hover:text-white aria-checked:border-brand-500/50 aria-checked:bg-brand-500/10 aria-checked:text-brand-200"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-5 w-9 items-center rounded-full bg-slate-600 p-0.5 transition-colors group-aria-checked:bg-brand-500"
+            >
+              <span className="h-4 w-4 rounded-full bg-white shadow-sm transition-transform group-aria-checked:translate-x-4" />
+            </span>
+            仅看可预览
+          </button>
 
           <div className="flex rounded-xl border border-slate-700/70 bg-slate-900/80 p-1">
             <button
@@ -396,8 +443,20 @@ export function AssetGrid({
           </section>
         )}
 
-        {assets.length === 0 ? (
-          activeFolderId && childFolders.length > 0 ? (
+        {visibleAssets.length === 0 ? (
+          hiddenCount > 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-700/60 bg-slate-900/30 px-6 py-10 text-center">
+              <EyeOff className="h-7 w-7 text-slate-400" />
+              <p className="text-sm text-slate-300">已隐藏 {hiddenCount} 个不支持预览的文件</p>
+              <button
+                type="button"
+                onClick={() => changePreviewOnly(false)}
+                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-medium text-white hover:bg-brand-500"
+              >
+                显示全部格式
+              </button>
+            </div>
+          ) : activeFolderId && childFolders.length > 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/25 px-6 py-8 text-center">
               <p className="text-xs text-slate-400">
                 本级文件夹暂无直接存放的美术资产；可点击上方子文件夹进入查看，或拖拽本地文件至此直接导入。
@@ -422,7 +481,7 @@ export function AssetGrid({
           )
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5">
-            {assets.map((asset) => {
+            {visibleAssets.map((asset) => {
               const sub = subMap.get(asset.subcategoryId);
               const lineageTotal = asset.upstreamIds.length + asset.downstreamCount;
               return (
@@ -577,8 +636,8 @@ export function AssetGrid({
             })}
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/50">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto rounded-2xl border border-slate-800/80 bg-slate-900/50">
+            <table className="w-full min-w-2xl text-left text-xs">
               <thead className="border-b border-slate-800 bg-slate-950/60 text-[13px] text-slate-400">
                 <tr>
                   <th className="px-4 py-2.5">应用内名称</th>
@@ -590,7 +649,7 @@ export function AssetGrid({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {assets.map((asset) => (
+                {visibleAssets.map((asset) => (
                   <tr
                     key={asset.id}
                     draggable
